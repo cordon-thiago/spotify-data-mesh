@@ -71,7 +71,7 @@ spotify-data-mesh/
 
 Resolved when the phase that needs them starts.
 
-- Completed listen = `ms_played >= 30s` (Phase 3).
+- Completed listen = `reason_end = 'trackdone'` and `ms_played > 30s` (decided 2026-11-26, Phase 3).
 - Podcasts count in `hours_listened`, split by `content_type` (Phase 3).
 - `incognito_mode = true` rows excluded from curated by policy (Phase 3/4).
 - LLM local vs API (Phase 6). MetricFlow vs Cube (Phase 7; MetricFlow recommended first).
