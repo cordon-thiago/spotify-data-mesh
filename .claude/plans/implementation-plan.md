@@ -104,12 +104,12 @@ Resolved when the phase that needs them starts.
 - Checkpoint: a commit with a bad contract or a staged `.env` is blocked locally; a PR with a failing test shows a red check. **Implemented 2026-11-22** (spec in `specs/004-quality-gates/`): refused locally were a staged `data/` file, a fake token, a public IPv4 address, an invalid contract, an unused import, a long SQL line and a malformed YAML (no value printed); a documentation-range address passes. The history audit of 29 commits found 0 secrets and 0 real IP addresses ([history-audit.md](../../specs/004-quality-gates/history-audit.md)). A commit takes 0.4 s (docs) to 1.2 s (code and contract); `make pr-check` takes 20 s with 155 tests and leaves the owner's database untouched. In CI (PR #4) the `checks` status passed in 55 s; on a temporary PR a deliberately failing test turned it red with the test named, and a `--no-verify` commit with an unused import was caught by `ruff check`.
 
 ### Phase 3: dbt staging + `fct_listens` (concept: dbt layers, tests, business rules)
-- `dbt init`, sources, `stg_spotify__streams.sql` (rename, cast, `ts` is UTC end time → start = end − `ms_played`).
-- `int_streams_deduplicated.sql`: drops `ip_addr` (the only door from restricted to marts), dedups, excludes incognito.
-- `fct_listens.sql`: `local_date`, `hour_of_day` in `Europe/Lisbon`, `content_type`, `is_completed_listen`.
-- Tests: uniqueness, accepted values, nullable booleans, `ts` range, one singular test, one unit test on timezone conversion.
-- ✍️ Write the dedup rule and the 30 s threshold.
-- Checkpoint: `dbt build` green; manual "hours between 22:00 and 06:00" matches hand calculation.
+- Done: dbt project, source, `stg_spotify__streams.sql` (rename, cast, `ts` is UTC end time → start = end − `ms_played`).
+- Done: `int_streams_deduplicated.sql`: drops `ip_addr` (the only door from restricted to marts), dedups, excludes incognito.
+- Done: `fct_listens.sql`: `local_date`, `hour_of_day` in `Europe/Lisbon`, `content_type`, `is_completed_listen`.
+- Done: tests for uniqueness, accepted values, nullable booleans, `ts` range, six singular tests, two unit tests (time zone, completion and content type).
+- ✍️ Done: the owner wrote the dedup rule and the completion rule (`trackdone` and more than 30 s), see ADR 0003.
+- Checkpoint (done 2026-11-27, sample database): `dbt build` green (3 models, 23 tests, 2 unit tests); staging 2,000 rows = raw; 61 private sessions and 3 duplicates removed, intermediate and fact 1,936; `content_type` music 1,547, podcast 288, audiobook 101; completed listens 311. The hand calculation of "hours between 22:00 and 06:00" was replaced, by the owner's decision, by a row-by-row inspection of 14 edge cases (partial SC-003, see the quickstart of Phase 3). `make pr-check` green in 21 s, and the red proof for the threshold and the time zone was shown.
 
 ### Phase 4: Catalog + privacy CI (concept: multiple data products, contracts as code)
 - `dim_listened_catalog` keyed by `spotify_track_uri`; contracts for `listens` and `listened_catalog`.

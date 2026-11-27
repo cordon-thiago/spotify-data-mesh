@@ -62,7 +62,7 @@ Rule: `ip_addr` never reaches the agent, and this is enforced by database permis
 
 `local_date`, `hour_of_day` and `day_of_week` in `Europe/Lisbon`; `content_type`; artist; track; album; `platform`; `conn_country`; `shuffle`; `offline`.
 
-`content_type` is `music` or `podcast`. **Open:** add `audiobook` as a third value (proposed, since the export now carries audiobook fields) or exclude audiobooks from curated.
+`content_type` is `music`, `podcast` or `audiobook` (decided in Phase 3; the type follows the filled fields, see ADR 0003).
 
 ## Agent configurations to compare
 
@@ -111,9 +111,9 @@ Honest limitation: with one user and self-written questions, the eval compares c
 ## Open decisions
 
 - ~~Completed listen threshold: 30 s or another value? (Phase 3)~~ Decided 2026-11-26: `reason_end = 'trackdone'` and `ms_played > 30 s`.
-- Do podcasts count in `hours_listened`? Default yes, split by `content_type`. (Phase 3)
-- Private sessions: exclude by policy, as proposed, or include? (Phase 3/4)
-- Audiobooks: third `content_type` value or excluded from curated? (Phase 3)
+- ~~Do podcasts count in `hours_listened`?~~ Decided (Phase 3): yes, split by `content_type`.
+- ~~Private sessions: exclude by policy, as proposed, or include?~~ Decided (Phase 3): excluded from curated, see ADR 0003.
+- ~~Audiobooks: third `content_type` value or excluded from curated?~~ Decided (Phase 3): third value `audiobook`.
 - MetricFlow or Cube, weighing whether a BI tool should consume the same semantic layer as the agent. (Phase 7)
 - Agent model, and whether it runs local or over an API given the data boundary. (Phase 6)
 - Request account data (playlists, library) for the optional Phase 9.
