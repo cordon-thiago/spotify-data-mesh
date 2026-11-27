@@ -100,6 +100,7 @@ pr-check: ## Run everything the CI workflow runs, on a throwaway database (BASE=
 	printf '%s\n' POSTGRES_USER=owner POSTGRES_DB=spotify_mesh POSTGRES_PORT=55432 COMPOSE_PROJECT_NAME=smesh-ci \
 		"POSTGRES_PASSWORD=$$owner_pw" "DBT_PASSWORD=$$dbt_pw" "AGENT_PASSWORD=$$agent_pw" > .env.ci; \
 	$(MAKE) up raw-table roles load SOURCE=sample_data ENV_FILE=.env.ci; \
+	$(MAKE) dbt-build ENV_FILE=.env.ci; \
 	rc=0; out=$$($(MAKE) test-ci ENV_FILE=.env.ci 2>&1) || rc=$$?; printf '%s\n' "$$out"; \
 	if [ "$$rc" -ne 0 ]; then exit "$$rc"; fi; \
 	if printf '%s\n' "$$out" | grep -q '^SKIPPED'; then \
