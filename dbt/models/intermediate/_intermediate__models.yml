@@ -1,0 +1,17 @@
+models:
+  - name: int_streams_deduplicated
+    description: >-
+      The only door from the restricted source to the marts. From stg_spotify__streams it removes (1) the
+      ip_addr column (restricted personal data), together with the load metadata source_file and loaded_at,
+      so copies of the same listen cannot hide behind them; (2) duplicate records, one copy kept per listen
+      under the dedup rule written by the owner; (3) private sessions, the rows with incognito_mode = true.
+      Policy for (3): listening in private mode is chosen as private by the user, so it is excluded from
+      curated data by default; rows with incognito_mode false or null stay. See ADR 0003.
+    columns:
+      - name: listen_id
+        description: md5 of the columns the owner chose as the identity of a listen (see the dedup block).
+        data_tests:
+          - unique
+          - not_null
+      - name: incognito_mode
+        description: False or null only, after this layer.
