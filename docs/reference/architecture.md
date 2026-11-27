@@ -17,7 +17,7 @@ Only part of the design exists. Diagrams use solid boxes for what is implemented
 | 0 | Foundation: Docker, Postgres, uv, sample data | Done |
 | 1 | Raw ingestion into `raw.spotify_streams` | Done |
 | 2 | Roles, schemas, grants, first contract | Done |
-| 3 | dbt staging, deduplication, `fct_listens` | Planned |
+| 3 | dbt staging, deduplication, `fct_listens` | Done |
 | 4 | Catalog product, contracts as code, privacy CI | Planned |
 | 5 | Eval harness, configuration A | Planned |
 | 6 | Configuration B, larger eval | Planned |
@@ -36,7 +36,7 @@ flowchart LR
     subgraph local[Local machine]
         ingest[ingest/<br/>inspect + load]
         db[(Postgres 16<br/>Docker, loopback only)]
-        dbt[dbt v2<br/>experimental Postgres adapter]:::planned
+        dbt[dbt v2<br/>experimental Postgres adapter]
         agent[Agent A / B / C]:::planned
         eval[eval/ harness]:::planned
     end
@@ -60,7 +60,7 @@ flowchart LR
 | Postgres 16 | Warehouse. Docker service `db`, bound to `127.0.0.1` only, data in volume `pgdata`. | Implemented |
 | Python 3.12 and uv | Ingestion scripts, sample generator, tests. Dependencies pinned in `pyproject.toml` and `uv.lock`. | Implemented |
 | Make | Single entry point: `up`, `down`, `reset`, `psql`, `sample`, `test`, `raw-table`, `load`, `inspect`. There is no orchestrator. | Implemented |
-| dbt v2 (`dbt-oss`) | Transformations, tests, documentation. Postgres adapter is experimental, see [ADR 0001](../adr/0001-dbt-v2-experimental-postgres.md). Run it as `bin/dbt`. | Planned, Phase 3 |
+| dbt v2 (`dbt-oss`) | Transformations, tests, documentation. Postgres adapter is experimental, see [ADR 0001](../adr/0001-dbt-v2-experimental-postgres.md). Run it as `bin/dbt` or `make dbt-build`. | Implemented, Phase 3 |
 | ODCS contracts | One YAML contract per data product, checked with the Data Contract CLI. `spotify_streams` exists; the others come in Phase 4. | Partly implemented, Phase 2 done |
 | Semantic layer | Governed metrics and dimensions. MetricFlow or Cube, decided in Phase 7. | Planned |
 | Agent | Three configurations over the same model and base prompt. | Planned, Phases 5 to 7 |
@@ -74,9 +74,9 @@ Data moves in one direction. The intermediate model is the only step that drops 
 flowchart LR
     export[/JSON export/] --> load[ingest/load.py]
     load --> raw[(raw.spotify_streams<br/>restricted)]
-    raw --> stg[staging<br/>stg_spotify__streams<br/>view]:::planned
-    stg --> int[intermediate<br/>int_streams_deduplicated]:::planned
-    int -->|drops ip_addr, removes duplicates and incognito rows| fct[marts<br/>fct_listens<br/>table]:::planned
+    raw --> stg[staging<br/>stg_spotify__streams<br/>view]
+    stg --> int[intermediate<br/>int_streams_deduplicated]
+    int -->|drops ip_addr, removes duplicates and incognito rows| fct[marts<br/>fct_listens<br/>table]
     int --> dim[marts<br/>dim_listened_catalog<br/>table]:::planned
     fct --> sem[semantic<br/>metrics and dimensions]:::planned
     dim --> sem
@@ -92,9 +92,9 @@ flowchart LR
 | Layer | Schema | Content | Materialization | Status |
 | --- | --- | --- | --- | --- |
 | Raw | `raw` | One row per export record, unchanged, plus `source_file` and `loaded_at`. | Table, replaced on each load | Implemented |
-| Staging | `staging` | Rename and cast. Start time is `ts - ms_played`. Units of `offline_timestamp` are interpreted here. | View | Schema created (Phase 2), models in Phase 3 |
-| Intermediate | Decided in Phase 3 | Drops `ip_addr`, removes exact duplicates, excludes incognito rows. | View | Planned |
-| Marts | `marts` | `fct_listens` (`local_date`, `hour_of_day`, `day_of_week` in Europe/Lisbon, `content_type`, `is_completed_listen`) and `dim_listened_catalog` keyed by `spotify_track_uri`. | Table | Schema created (Phase 2), models in Phase 3 |
+| Staging | `staging` | Rename and cast. Start time is `ts - ms_played`. `offline_timestamp` stays a number. Keeps `ip_addr` (the `agent` role has no grant on this schema). | View | Implemented, Phase 3 |
+| Intermediate | `staging` (views named `int_*`) | Drops `ip_addr`, removes duplicates (the owner's identity rule), excludes incognito rows. It lives in `staging` so that no schema or grant had to change and the `agent` role cannot read it. | View | Implemented, Phase 3 |
+| Marts | `marts` | `fct_listens` (`local_date`, `hour_of_day`, `day_of_week` in Europe/Lisbon, `content_type`, `is_completed_listen`) and `dim_listened_catalog` keyed by `spotify_track_uri`. | Table | `fct_listens` implemented (Phase 3), `dim_listened_catalog` in Phase 4 |
 | Semantic | `semantic` | Metrics: `hours_listened`, `completed_listens`, `skip_rate`, `distinct_artists`, `listens`. | n/a | Schema created (Phase 2), objects in Phase 7 |
 
 Model naming follows dbt conventions: `stg_<source>__<entity>`, `fct_`, `dim_`, one `_<folder>__models.yml` per folder. The planned folder layout is in the implementation plan.
@@ -174,7 +174,7 @@ flowchart LR
 | Roles | `owner` (sees raw), `dbt` (builds), `agent` (reads curated and semantic schemas only). Grants in `sql/roles.sql`, applied with `make roles`. The agent has no grant on `raw` or `staging`. | Implemented, Phase 2 |
 | Row limit and audit log | Every agent query is limited and logged locally (question, generated query, row count). | Planned |
 | Privacy CI | A test fails if any restricted field appears in a mart. | Planned, Phase 4 |
-| Incognito policy | Rows with `incognito_mode = true` are excluded from curated products by default. | Planned, Phase 3 |
+| Incognito policy | Rows with `incognito_mode = true` are excluded from curated products by default. | Implemented, Phase 3 |
 | Git hygiene | `data/` and `.env` are git-ignored. `tests/test_repo_hygiene.py` fails if a tracked or untracked text file contains an IP address outside the documentation ranges. | Implemented |
 | Safe output | The loader and inspector print counts, never values. Database errors are filtered so values are not echoed. | Implemented |
 | Network | Postgres listens on loopback only. | Implemented |
@@ -267,10 +267,10 @@ flowchart TD
 
 | Decision | Default | Decided in |
 | --- | --- | --- |
-| Completed listen threshold | `ms_played >= 30s` | Phase 3 |
-| Podcasts in `hours_listened` | Yes, split by `content_type` | Phase 3 |
-| Incognito rows | Excluded from curated | Phase 3 or 4 |
-| Audiobook as a third `content_type` | Open (no audiobook records in the current export) | Phase 3 |
+| Completed listen threshold | Decided: `reason_end = 'trackdone'` and `ms_played > 30 s` ([ADR 0003](../adr/0003-listen-business-rules.md)) | Phase 3 |
+| Podcasts in `hours_listened` | Decided: yes, split by `content_type` (ADR 0003) | Phase 3 |
+| Incognito rows | Decided: excluded from curated (ADR 0003) | Phase 3 |
+| Audiobook as a third `content_type` | Decided: third value `audiobook` (ADR 0003; constitution 1.0.3) | Phase 3 |
 | MetricFlow or Cube | MetricFlow first | Phase 7 |
 | Local or API LLM | Open | Phase 6 |
 
@@ -286,7 +286,7 @@ spotify-data-mesh/
   docs/             adr/ (decisions), guides/, reference/ (this document, findings)
   specs/            Spec Kit artifacts per phase (001, 002, 003)
   contracts/        spotify_streams.odcs.yaml (listens and listened_catalog come in Phase 4)
-  dbt/              empty until Phase 3
+  dbt/              models (staging, intermediate, marts), macros, tests
   agent/            empty until Phase 5
   eval/             empty until Phase 5
   .claude/plans/    implementation plan and business rules
