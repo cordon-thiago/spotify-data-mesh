@@ -1,0 +1,39 @@
+models:
+  - name: fct_listens
+    description: >-
+      One row per listen after deduplication, private sessions excluded. Local date, hour and day of week are
+      taken from the start instant (ts - ms_played) in Europe/Lisbon. No restricted column (no ip_addr).
+      Read by the agent role.
+    columns:
+      - name: listen_id
+        description: Identity of the listen, from the dedup rule in int_streams_deduplicated.
+        data_tests:
+          - unique
+          - not_null
+      - name: local_date
+        description: Date of the start instant in Europe/Lisbon.
+        data_tests:
+          - not_null
+      - name: hour_of_day
+        description: Hour (0 to 23) of the start instant in Europe/Lisbon.
+        data_tests:
+          - not_null
+      - name: day_of_week
+        description: ISO day of week of the start instant in Europe/Lisbon, 1 = Monday to 7 = Sunday.
+        data_tests:
+          - not_null
+      - name: content_type
+        description: music, podcast or audiobook, from which descriptor group is filled, never from the file name.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['music', 'podcast', 'audiobook']
+      - name: is_completed_listen
+        description: "True when the listen ended with reason_end 'trackdone' and ms_played is greater than 30000 (owner's rule; exactly 30000 does not count). A null reason_end is not completed."
+        data_tests:
+          - not_null
+      - name: conn_country
+        description: Connection country code. Confidential.
+      - name: incognito_mode
+        description: False or null only in this table; private sessions are excluded.
