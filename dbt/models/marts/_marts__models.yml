@@ -30,7 +30,9 @@ models:
               arguments:
                 values: ['music', 'podcast', 'audiobook']
       - name: is_completed_listen
-        description: "True when the listen ended with reason_end 'trackdone' and ms_played is greater than 30000 (owner's rule; exactly 30000 does not count). A null reason_end is not completed."
+        description: >-
+          True when the listen ended with reason_end 'trackdone' and ms_played is greater than 30000
+          (owner's rule; exactly 30000 does not count). A null reason_end is not completed.
         data_tests:
           - not_null
       - name: conn_country

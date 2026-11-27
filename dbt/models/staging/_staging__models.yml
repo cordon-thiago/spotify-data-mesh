@@ -21,7 +21,9 @@ models:
       - name: track_name
         description: "Export field master_metadata_track_name, music only."
       - name: artist_name
-        description: "Export field master_metadata_album_artist_name, music only. Podcasts and audiobooks have no artist."
+        description: >-
+          Export field master_metadata_album_artist_name, music only.
+          Podcasts and audiobooks have no artist.
       - name: album_name
         description: "Export field master_metadata_album_album_name, music only."
       - name: shuffle
