@@ -53,7 +53,7 @@ Rule: `ip_addr` never reaches the agent, and this is enforced by database permis
 | Metric | Definition | Rule the agent cannot guess |
 | --- | --- | --- |
 | `hours_listened` | sum of `ms_played` / 3,600,000 | Which content types count. Default: all, with `content_type` as a dimension |
-| `completed_listens` | count of streams with `ms_played >= 30 s` | 30 s threshold by default, to confirm; does not depend on `reason_end` |
+| `completed_listens` | count of streams with `reason_end = 'trackdone'` and `ms_played > 30 s` | Owner's rule (2026-11-26): the stream must end because the track finished AND play more than 30 s (exclusive); a null `reason_end` is not completed |
 | `skip_rate` | streams with `skipped = true` / streams with `skipped` not null | `null` stays out of the denominator |
 | `distinct_artists` | distinct count of artist | Podcasts and audiobooks do not count as artists |
 | `listens` | count of streams in the listens product | Duplicates already removed in curated |
@@ -83,7 +83,7 @@ Questions are frozen before any run. Expected answers come from reviewed SQL kep
 | Category | Example question | Scoring |
 | --- | --- | --- |
 | Exact numeric | How many hours did I listen in 2025? | Equals expected, within rounding |
-| Definition adherence | How many completed listens in March? | Uses the 30 s threshold, not `reason_end` |
+| Definition adherence | How many completed listens in March? | Uses the completion rule: `reason_end = 'trackdone'` and `ms_played > 30 s` |
 | Time zone | How many hours between 22:00 and 06:00? | Lisbon local time, not UTC |
 | Type filter | Who was my top artist in 2024? | Excludes podcasts |
 | Null values | What is my skip rate while on shuffle? | `null` outside the denominator |
@@ -110,7 +110,7 @@ Honest limitation: with one user and self-written questions, the eval compares c
 
 ## Open decisions
 
-- Completed listen threshold: 30 s or another value? (Phase 3)
+- ~~Completed listen threshold: 30 s or another value? (Phase 3)~~ Decided 2026-11-26: `reason_end = 'trackdone'` and `ms_played > 30 s`.
 - Do podcasts count in `hours_listened`? Default yes, split by `content_type`. (Phase 3)
 - Private sessions: exclude by policy, as proposed, or include? (Phase 3/4)
 - Audiobooks: third `content_type` value or excluded from curated? (Phase 3)
