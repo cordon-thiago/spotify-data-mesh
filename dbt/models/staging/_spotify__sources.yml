@@ -1,0 +1,18 @@
+sources:
+  - name: spotify
+    description: >-
+      Source-aligned Spotify streaming history, loaded by ingest/load.py. Owned by the owner role;
+      dbt only reads it. Restricted: contains ip_addr.
+    schema: raw
+    tables:
+      - name: spotify_streams
+        description: One row per record of the export, unchanged (no deduplication, no filtering).
+        columns:
+          - name: ts
+            description: UTC instant the stream ended.
+          - name: ms_played
+            description: Whole milliseconds played, never negative.
+          - name: ip_addr
+            description: Restricted personal data (direct identifier). It never leaves the staging schema.
+          - name: incognito_mode
+            description: Private session flag. True, false or null.

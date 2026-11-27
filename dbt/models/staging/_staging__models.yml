@@ -1,0 +1,54 @@
+models:
+  - name: stg_spotify__streams
+    description: >-
+      Typed copy of raw.spotify_streams, one row per raw row (nothing is removed or deduplicated).
+      Columns are renamed only where the project name differs from the export name. It still holds
+      ip_addr, so the agent role has no grant on this schema; int_streams_deduplicated is the only door
+      from here to the marts.
+    columns:
+      - name: end_ts
+        description: "`ts`: the UTC instant the stream ended."
+        data_tests:
+          - not_null
+      - name: start_ts
+        description: "`ts - ms_played`: the UTC instant the stream started."
+        data_tests:
+          - not_null
+      - name: ms_played
+        description: Whole milliseconds played.
+        data_tests:
+          - not_null
+      - name: track_name
+        description: "Export field master_metadata_track_name, music only."
+      - name: artist_name
+        description: "Export field master_metadata_album_artist_name, music only. Podcasts and audiobooks have no artist."
+      - name: album_name
+        description: "Export field master_metadata_album_album_name, music only."
+      - name: shuffle
+        description: Nullable boolean. Null stays null.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: skipped
+        description: Nullable boolean. Null stays null and stays out of rate denominators.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: offline
+        description: Nullable boolean. Null stays null.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: incognito_mode
+        description: Nullable boolean, private session flag. Null stays null.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
