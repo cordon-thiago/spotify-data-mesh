@@ -43,6 +43,10 @@ ALTER ROLE agent LOGIN PASSWORD :'agent_password' NOSUPERUSER NOCREATEDB NOCREAT
 SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', current_database()) \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO dbt, agent', current_database()) \gexec
 SELECT format('GRANT TEMPORARY ON DATABASE %I TO dbt', current_database()) \gexec
+-- dbt v2 runs "CREATE SCHEMA IF NOT EXISTS" before building a model, and PostgreSQL checks the database-level
+-- CREATE privilege even when the schema already exists (specs/005-dbt-staging-fct-listens/research.md, R1).
+-- The privilege lets dbt create new schemas; it gives no access to raw (still read-only for dbt) and none to agent.
+SELECT format('GRANT CREATE ON DATABASE %I TO dbt', current_database()) \gexec
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 
 -- Make the script authoritative: take back anything a past mistake or manual change may have
