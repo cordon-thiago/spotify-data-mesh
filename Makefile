@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql psql-agent sample test raw-table roles lint-contract load inspect hooks lint scan pr-check test-ci
+.PHONY: help up down reset psql psql-agent sample test raw-table roles lint-contract load inspect libpq-check dbt-build hooks lint scan pr-check test-ci
 
 # Load local settings (POSTGRES_*) from ENV_FILE (default .env) when it exists, and pass them to every command.
 # make pr-check selects .env.ci (throwaway credentials) so it never touches the owner's database.
@@ -53,6 +53,16 @@ load: ## Load streaming history into raw.spotify_streams (SOURCE=sample_data)
 inspect: ## Show the structure of an export folder (SOURCE=data)
 	@test -n "$(SOURCE)" || { echo "error: SOURCE is required, for example make inspect SOURCE=data"; exit 2; }
 	uv run python ingest/inspect_export.py $(SOURCE)
+
+# dbt v2 reaches Postgres through the system library libpq (not installed by uv). Install it with apt only when
+# it is missing; a machine without passwordless sudo asks for the password once (specs/005-dbt-staging-fct-listens/research.md, R13).
+libpq-check: ## Install the libpq5 system library when it is missing (asks for sudo)
+	@/sbin/ldconfig -p | grep -q 'libpq\.so\.5' || { \
+		echo "libpq5 not found: installing it with apt (needs sudo)"; \
+		sudo apt-get install -y libpq5 || { echo "error: could not install libpq5, see specs/005-dbt-staging-fct-listens/research.md (R13)"; exit 2; }; }
+
+dbt-build: libpq-check ## Build and test the dbt project (DBT_ARGS="--select ..." to choose)
+	uv run dbt build --project-dir dbt --profiles-dir dbt $(DBT_ARGS)
 
 # Prerequisite check for the quality-gate targets: a clear one-line message and exit 2, not a stack trace.
 NEED_PRECOMMIT = command -v uv >/dev/null 2>&1 || { echo "error: uv is required, see README (Troubleshooting)"; exit 2; }; \
