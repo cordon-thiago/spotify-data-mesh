@@ -47,6 +47,8 @@ restricted to the same records. Expect equal. On the real export the owner does 
 
 **Result (2026-11-27, synthetic sample, T030): partial by owner decision.** The owner chose not to do the hand calculation. Instead, 14 edge-case records (near 22:00 and 06:00, the daylight-saving changes of 2024-03-31, 2024-10-27 and 2025-03-30, plus one control outside the window) were inspected row by row, comparing raw `ts` and `ms_played` with `fct_listens`. `start_ts = ts - ms_played`, and `hour_of_day` and `local_date` follow the start instant converted to `Europe/Lisbon` in every case (for example a listen starting 21:57 UTC in summer gets hour 22, though it ends after 22:00 UTC). Model total for the 14 records in the window: 0.5463 hours. There is no independent expected total, so SC-003 is met only in this weaker form.
 
+**Result (2026-11-28, T044, SC-001 second clause): run on the real export by owner decision.** `make load SOURCE=data` loaded 7,922 records, `make dbt-build` was green (28 of 28), and only counts were read: 7,922 raw rows, 7,922 staging rows, 7,910 rows in `fct_listens` (12 removed as duplicates), content types music 6,024 and podcast 1,886 (audiobook 0). No value was printed. The local database was then reloaded with the sample (2,000 rows) and `make dbt-build` is green again.
+
 ## 5. CI
 
 **Result (2026-11-27, T035):** `make pr-check` green in 21 s (limit 3 minutes, SC-006). The `dbt build` ran on the throwaway database (3 models, 23 tests, 2 unit tests), 169 pytest tests passed with no skip, the owner's `raw.spotify_streams` still has 2000 rows and no new schema or `.env.ci` was left behind.
