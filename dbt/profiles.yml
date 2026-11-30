@@ -1,0 +1,13 @@
+# Connection settings read from the environment (.env, or .env.ci for make pr-check). No secret is stored here.
+spotify_data_mesh:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: "{{ env_var('POSTGRES_PORT') | as_number }}"
+      user: dbt
+      password: "{{ env_var('DBT_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB') }}"
+      schema: staging
+      threads: 2

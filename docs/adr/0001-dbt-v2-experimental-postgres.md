@@ -43,3 +43,11 @@ If the experimental adapter blocks a phase, switch to dbt Core 1.11 with `dbt-po
 ## Review trigger
 
 Re-evaluate at the start of Phase 3 (first real dbt project) and Phase 7 (semantic layer).
+
+**Phase 3 outcome (2026-11-27)**: the experimental adapter was enough, no fallback to the exit path. With `dbt-oss` 2.0.8, role `dbt`:
+
+- Worked: `at time zone` expressions, `dbt build` creating views and a table, `+schema` configs with a custom `generate_schema_name` macro, generic and singular tests.
+- Needed a workaround: dbt unit tests work only with `format: sql` (dict and csv inputs stop with `not yet implemented: PostgreSQL's list_relations_schemas`), so expectations list every column. dbt v2 also runs `create schema if not exists` before each model, which PostgreSQL checks as `CREATE` on the database even when the schema exists; `sql/roles.sql` grants it to `dbt` (it opens nothing to `agent`, and `raw` stays read-only for `dbt`).
+- System prerequisite: `libpq5`, now installed by `make libpq-check` when missing.
+
+The exit path above is unchanged. Phase 7 still has to check MetricFlow support.

@@ -28,6 +28,7 @@ The permission matrix `sql/roles.sql` must produce and `tests/test_roles_db.py` 
 | `GRANT SELECT` on a raw table to `agent` | allowed | no effect (PostgreSQL may answer with a warning instead of an error) | refused |
 | `CREATE ROLE` | allowed | refused | refused |
 | Create a temporary table | allowed | allowed | refused |
+| Create a new schema (database-level `CREATE`; added in Phase 3 because dbt v2 runs `CREATE SCHEMA IF NOT EXISTS` before each model) | allowed | allowed; the new schema is closed to `agent` | refused |
 | Read a raw table after it was dropped and recreated by `owner` | allowed | allowed | refused |
 
 ## Rerun behavior

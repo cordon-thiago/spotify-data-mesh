@@ -45,7 +45,7 @@ repos:
     hooks:
       - id: yamllint
         args: ["-c", ".yamllint.yaml"]
-        files: ^(contracts/|docker-compose\.yml$|\.github/|\.pre-commit-config\.yaml$)
+        files: ^(contracts/|dbt/.*\.ya?ml$|docker-compose\.yml$|\.github/|\.pre-commit-config\.yaml$)
 
   # 9. Contract validation with the Data Contract CLI (one file at a time).
   - repo: local

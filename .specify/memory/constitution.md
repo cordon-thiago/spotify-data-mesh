@@ -1,3 +1,14 @@
+<!--
+Sync Impact Report
+Version change: 1.0.2 -> 1.0.3 (PATCH, wording clarification)
+Modified: Technology and Repository Constraints, naming line: `content_type` values are now
+`music`, `podcast` or `audiobook` (was `music`/`podcast`).
+Reason: Phase 3 clarification (specs/005-dbt-staging-fct-listens/spec.md, 2026-11-22) decided that
+audiobook records get their own content type instead of being hidden; the export carries the audiobook
+fields even though the current export has none.
+Templates and plans checked: spec, plan and tasks of Phase 3 already use the three values.
+-->
+
 # Spotify Data Mesh Constitution
 
 ## Core Principles
@@ -60,7 +71,7 @@ Rationale: the project exists to learn data mesh practice; speed is secondary to
   decided at the start of Phase 7.
 - Everything in the repository MUST be in English: identifiers, files, branches, commits,
   comments, YAML descriptions, eval questions, reports and ADRs.
-- Naming: `content_type` (`music`/`podcast`), `hours_listened`, `skip_rate`, `distinct_artists`,
+- Naming: `content_type` (`music`/`podcast`/`audiobook`), `hours_listened`, `skip_rate`, `distinct_artists`,
   `local_date`, `hour_of_day`, `day_of_week`, `is_completed_listen`.
 - Out of scope: recommendations, other users' data and any call to the Spotify Web API.
 - Local day and hour dimensions MUST use `Europe/Lisbon`.
@@ -84,4 +95,4 @@ changes MUST NOT weaken the privacy guarantee without a MAJOR bump and an ADR. E
 review MUST verify compliance; deviations MUST be justified in the plan's complexity tracking.
 Runtime guidance lives in `.claude/plans/implementation-plan.md`.
 
-**Version**: 1.0.2 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-10-25
+**Version**: 1.0.3 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-11-25

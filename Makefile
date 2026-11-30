@@ -1,10 +1,12 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql psql-agent sample test raw-table roles lint-contract load inspect hooks lint scan pr-check test-ci
+.PHONY: help up down reset psql psql-agent sample test raw-table roles lint-contract load inspect libpq-check dbt-build hooks lint scan pr-check test-ci
 
 # Load local settings (POSTGRES_*) from ENV_FILE (default .env) when it exists, and pass them to every command.
 # make pr-check selects .env.ci (throwaway credentials) so it never touches the owner's database.
 ENV_FILE ?= .env
+# Port of the throwaway pr-check database; change it when Windows reserves 55432 (make pr-check CI_PORT=56000).
+CI_PORT ?= 55432
 -include $(ENV_FILE)
 export
 
@@ -54,6 +56,16 @@ inspect: ## Show the structure of an export folder (SOURCE=data)
 	@test -n "$(SOURCE)" || { echo "error: SOURCE is required, for example make inspect SOURCE=data"; exit 2; }
 	uv run python ingest/inspect_export.py $(SOURCE)
 
+# dbt v2 reaches Postgres through the system library libpq (not installed by uv). Install it with apt only when
+# it is missing; a machine without passwordless sudo asks for the password once (specs/005-dbt-staging-fct-listens/research.md, R13).
+libpq-check: ## Install the libpq5 system library when it is missing (asks for sudo)
+	@/sbin/ldconfig -p | grep -q 'libpq\.so\.5' || { \
+		echo "libpq5 not found: installing it with apt (needs sudo)"; \
+		sudo apt-get install -y libpq5 || { echo "error: could not install libpq5, see specs/005-dbt-staging-fct-listens/research.md (R13)"; exit 2; }; }
+
+dbt-build: libpq-check ## Build and test the dbt project (DBT_ARGS="--select ..." to choose)
+	uv run dbt build --project-dir dbt --profiles-dir dbt $(DBT_ARGS)
+
 # Prerequisite check for the quality-gate targets: a clear one-line message and exit 2, not a stack trace.
 NEED_PRECOMMIT = command -v uv >/dev/null 2>&1 || { echo "error: uv is required, see README (Troubleshooting)"; exit 2; }; \
 	uv run --no-sync pre-commit --version >/dev/null 2>&1 || { echo "error: run uv sync first"; exit 2; }
@@ -73,7 +85,7 @@ scan: ## Scan the commits of a range for secrets and IP addresses (BASE=, HEAD=)
 	echo "scanning commits: $$range"; \
 	gitleaks git --redact --no-banner --log-opts="$$range" .
 
-# Everything the CI workflow runs, on a throwaway database: its own compose project (smesh-ci), port 55432 and
+# Everything the CI workflow runs, on a throwaway database: its own compose project (smesh-ci), port CI_PORT (default 55432) and
 # generated credentials in .env.ci. It never calls reset or down and never mounts the owner's volume.
 pr-check: ## Run everything the CI workflow runs, on a throwaway database (BASE=, HEAD=)
 	@$(NEED_PRECOMMIT)
@@ -87,9 +99,10 @@ pr-check: ## Run everything the CI workflow runs, on a throwaway database (BASE=
 	if [ "$${GITHUB_ACTIONS:-}" = "true" ]; then \
 		for v in "$$owner_pw" "$$dbt_pw" "$$agent_pw"; do echo "::""add-mask::$$v"; done; \
 	fi; \
-	printf '%s\n' POSTGRES_USER=owner POSTGRES_DB=spotify_mesh POSTGRES_PORT=55432 COMPOSE_PROJECT_NAME=smesh-ci \
+	printf '%s\n' POSTGRES_USER=owner POSTGRES_DB=spotify_mesh POSTGRES_PORT=$(CI_PORT) COMPOSE_PROJECT_NAME=smesh-ci \
 		"POSTGRES_PASSWORD=$$owner_pw" "DBT_PASSWORD=$$dbt_pw" "AGENT_PASSWORD=$$agent_pw" > .env.ci; \
 	$(MAKE) up raw-table roles load SOURCE=sample_data ENV_FILE=.env.ci; \
+	$(MAKE) dbt-build ENV_FILE=.env.ci; \
 	rc=0; out=$$($(MAKE) test-ci ENV_FILE=.env.ci 2>&1) || rc=$$?; printf '%s\n' "$$out"; \
 	if [ "$$rc" -ne 0 ]; then exit "$$rc"; fi; \
 	if printf '%s\n' "$$out" | grep -q '^SKIPPED'; then \

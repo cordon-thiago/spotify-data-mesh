@@ -186,6 +186,22 @@ def test_agent_cannot_write_raw(agent, raw_table, statement):
     assert refused(agent, statement.format(t=raw_table))
 
 
+def test_dbt_can_run_create_schema_if_not_exists_on_the_layers(dbt):
+    """dbt v2 runs this before every model; PostgreSQL asks for CREATE on the database even if the schema exists."""
+    for layer in ("staging", "marts", "semantic"):
+        assert not refused(dbt, f"create schema if not exists {layer}")
+
+
+def test_a_schema_created_by_dbt_is_closed_to_agent_and_raw_stays_read_only(dbt, agent, owner, cleanup):
+    """The database-level CREATE given to dbt opens nothing to agent and does not let dbt write to raw."""
+    schema = f"t_{uuid.uuid4().hex[:8]}"
+    cleanup.append(("SCHEMA", schema))
+    assert not refused(dbt, f"create schema {schema}")
+    assert not refused(dbt, f"create table {schema}.x (x int)")
+    assert refused(agent, f"select * from {schema}.x")
+    assert refused(dbt, f"create table {unique('raw')} (x int)")
+
+
 def test_agent_cannot_use_temp_tables_or_create_roles(agent):
     assert refused(agent, "create temporary table t_agent_tmp (x int)")
     assert refused(agent, f"create role r_{uuid.uuid4().hex[:8]}")

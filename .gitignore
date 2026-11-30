@@ -17,5 +17,9 @@ __pycache__/
 # Local Claude Code settings and credentials
 .claude/settings.local.json
 
-# dbt run logs
+# dbt run logs, compiled output and installed packages
 dbt/logs/
+dbt/target/
+dbt/dbt_packages/
+# dbt-generated local user id
+dbt/.user.yml

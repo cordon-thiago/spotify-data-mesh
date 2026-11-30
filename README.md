@@ -2,7 +2,7 @@
 
 A personal data mesh over the Spotify extended streaming history export: Postgres, dbt, ODCS data contracts, a semantic layer and an AI agent, with an eval that compares three agent configurations. The hypothesis is that data contracts and a semantic layer make the agent err less than raw SQL over tables.
 
-This repository is at **Phase 2b: quality gates**. Next: Phase 3, the dbt staging layer and `fct_listens`.
+This repository is at **Phase 3: dbt staging and `fct_listens`**. Next: Phase 4, the catalog product and the privacy check.
 
 - Plan: [.claude/plans/implementation-plan.md](.claude/plans/implementation-plan.md) and [business rules](.claude/plans/business-rules.md)
 - Architecture: [docs/reference/architecture.md](docs/reference/architecture.md)
@@ -13,7 +13,7 @@ This repository is at **Phase 2b: quality gates**. Next: Phase 3, the dbt stagin
 - **Docker Desktop** with WSL integration enabled for your distro (`docker compose version` must print a version).
 - **Python 3.12** (`python3.12 --version`) and [uv](https://docs.astral.sh/uv/).
 - **GNU Make**.
-- **libpq5** (`sudo apt install libpq5`): the system library dbt v2 needs to reach Postgres. Needed from Phase 3; install it now.
+- **libpq5**: the system library dbt v2 needs to reach Postgres. `make dbt-build` installs it with apt when it is missing and asks for `sudo` once (`make libpq-check` does only that).
 
 ## Quick start
 
@@ -43,6 +43,8 @@ make psql                # open psql; try: select count(*) from raw.spotify_stre
 | `make load` | Load `sample_data/` into the raw table (`SOURCE=data` for the real export) |
 | `make inspect SOURCE=data` | Show the structure of an export folder, never its values |
 | `make roles` | Create the layers `staging`, `marts`, `semantic`, the roles `dbt` and `agent`, and the grants |
+| `make libpq-check` | Install the `libpq5` system library when it is missing (asks for `sudo`) |
+| `make dbt-build` | Build and test the dbt project (`DBT_ARGS="--select ..."` to choose) |
 | `make lint-contract` | Validate the data contract in `contracts/` |
 | `make test` | Run the test suite |
 | `make hooks` | Install the commit-stage checks (a git pre-commit hook) |

@@ -1,0 +1,139 @@
+unit_tests:
+  # The adapter reads column types for dict and csv inputs through a function it has not implemented yet
+  # (research R1), so inputs and expectations use format: sql. With this format dbt compares EVERY column of
+  # the model, so each expectation lists all of them.
+  - name: fct_listens_local_time_lisbon
+    description: >-
+      Local date, hour and day of week come from the START instant in Europe/Lisbon (UTC+0 in winter,
+      UTC+1 in summer), including a listen that crosses midnight and the two daylight-saving changes of 2026.
+      Every row ended with reason trackdone and played 400000 ms, so each one is a completed listen.
+    model: fct_listens
+    given:
+      - input: ref('int_streams_deduplicated')
+        format: sql
+        rows: |
+          select
+              c.listen_id,
+              c.start_ts,
+              c.start_ts as end_ts,
+              400000 as ms_played,
+              'spotify:track:t'::text as spotify_track_uri,
+              null::text as track_name, null::text as artist_name, null::text as album_name,
+              null::text as episode_name, null::text as episode_show_name, null::text as spotify_episode_uri,
+              null::text as audiobook_title, null::text as audiobook_uri,
+              null::text as audiobook_chapter_uri, null::text as audiobook_chapter_title,
+              null::text as platform, null::text as conn_country,
+              null::text as reason_start, 'trackdone'::text as reason_end,
+              null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
+              null::boolean as incognito_mode
+          from (values
+              ('winter', timestamptz '2026-01-15 22:30:00+00'),
+              ('summer_crosses_midnight', timestamptz '2026-07-01 23:30:00+00'),
+              ('spring_before', timestamptz '2026-03-29 00:30:00+00'),
+              ('spring_after', timestamptz '2026-03-29 01:30:00+00'),
+              ('autumn_summer_time', timestamptz '2026-10-25 00:30:00+00'),
+              ('autumn_winter_time', timestamptz '2026-10-25 01:30:00+00')
+          ) as c (listen_id, start_ts)
+    expect:
+      format: sql
+      rows: |
+        select
+            e.listen_id,
+            e.start_ts,
+            e.start_ts as end_ts,
+            e.local_date,
+            e.hour_of_day,
+            e.day_of_week,
+            'music'::text as content_type,
+            400000 as ms_played,
+            true as is_completed_listen,
+            null::text as track_name, null::text as artist_name, null::text as album_name,
+            'spotify:track:t'::text as spotify_track_uri,
+            null::text as episode_name, null::text as episode_show_name, null::text as spotify_episode_uri,
+            null::text as audiobook_title, null::text as audiobook_uri,
+            null::text as audiobook_chapter_uri, null::text as audiobook_chapter_title,
+            null::text as platform, null::text as conn_country,
+            null::text as reason_start, 'trackdone'::text as reason_end,
+            null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
+            null::boolean as incognito_mode
+        from (values
+            ('winter', timestamptz '2026-01-15 22:30:00+00', date '2026-01-15', 22, 4),
+            ('summer_crosses_midnight', timestamptz '2026-07-01 23:30:00+00', date '2026-07-02', 0, 4),
+            ('spring_before', timestamptz '2026-03-29 00:30:00+00', date '2026-03-29', 0, 7),
+            ('spring_after', timestamptz '2026-03-29 01:30:00+00', date '2026-03-29', 2, 7),
+            ('autumn_summer_time', timestamptz '2026-10-25 00:30:00+00', date '2026-10-25', 1, 7),
+            ('autumn_winter_time', timestamptz '2026-10-25 01:30:00+00', date '2026-10-25', 1, 7)
+        ) as e (listen_id, start_ts, local_date, hour_of_day, day_of_week)
+
+  - name: fct_listens_completion_and_content_type
+    description: >-
+      A listen is completed when the end reason is trackdone and more than 30000 ms were played (exactly 30000
+      is not completed; another end reason or a null one is not completed whatever the time played), and the
+      content type follows the filled descriptor group. Start 2026-05-01 12:00 UTC is 13:00 on Friday in
+      Lisbon (summer time).
+    model: fct_listens
+    given:
+      - input: ref('int_streams_deduplicated')
+        format: sql
+        rows: |
+          select
+              c.listen_id,
+              timestamptz '2026-05-01 12:00:00+00' as start_ts,
+              timestamptz '2026-05-01 12:10:00+00' as end_ts,
+              c.ms_played,
+              c.spotify_track_uri, c.spotify_episode_uri, c.audiobook_uri,
+              null::text as track_name, null::text as artist_name, null::text as album_name,
+              null::text as episode_name, null::text as episode_show_name,
+              null::text as audiobook_title, null::text as audiobook_chapter_uri,
+              null::text as audiobook_chapter_title,
+              null::text as platform, null::text as conn_country,
+              null::text as reason_start, c.reason_end,
+              null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
+              null::boolean as incognito_mode
+          from (values
+              ('zero', 0, 'trackdone', 'spotify:track:t', null::text, null::text),
+              ('just_below', 29999, 'trackdone', 'spotify:track:t', null::text, null::text),
+              ('at_threshold', 30000, 'trackdone', 'spotify:track:t', null::text, null::text),
+              ('just_above', 30001, 'trackdone', 'spotify:track:t', null::text, null::text),
+              ('long_but_skipped', 400000, 'fwdbtn', 'spotify:track:t', null::text, null::text),
+              ('long_end_reason_null', 400000, null::text, 'spotify:track:t', null::text, null::text),
+              ('podcast', 60000, 'trackdone', null::text, 'spotify:episode:e', null::text),
+              ('audiobook', 60000, 'trackdone', null::text, null::text, 'spotify:show:b')
+          ) as c (listen_id, ms_played, reason_end, spotify_track_uri, spotify_episode_uri, audiobook_uri)
+    expect:
+      format: sql
+      rows: |
+        select
+            e.listen_id,
+            timestamptz '2026-05-01 12:00:00+00' as start_ts,
+            timestamptz '2026-05-01 12:10:00+00' as end_ts,
+            date '2026-05-01' as local_date,
+            13 as hour_of_day,
+            5 as day_of_week,
+            e.content_type,
+            e.ms_played,
+            e.is_completed_listen,
+            null::text as track_name, null::text as artist_name, null::text as album_name,
+            e.spotify_track_uri,
+            null::text as episode_name, null::text as episode_show_name,
+            e.spotify_episode_uri,
+            null::text as audiobook_title,
+            e.audiobook_uri,
+            null::text as audiobook_chapter_uri, null::text as audiobook_chapter_title,
+            null::text as platform, null::text as conn_country,
+            null::text as reason_start, e.reason_end,
+            null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
+            null::boolean as incognito_mode
+        from (values
+            ('zero', 0, 'trackdone', 'music', false, 'spotify:track:t', null::text, null::text),
+            ('just_below', 29999, 'trackdone', 'music', false, 'spotify:track:t', null::text, null::text),
+            ('at_threshold', 30000, 'trackdone', 'music', false, 'spotify:track:t', null::text, null::text),
+            ('just_above', 30001, 'trackdone', 'music', true, 'spotify:track:t', null::text, null::text),
+            ('long_but_skipped', 400000, 'fwdbtn', 'music', false, 'spotify:track:t', null::text, null::text),
+            ('long_end_reason_null', 400000, null::text, 'music', false, 'spotify:track:t', null::text, null::text),
+            ('podcast', 60000, 'trackdone', 'podcast', true, null::text, 'spotify:episode:e', null::text),
+            ('audiobook', 60000, 'trackdone', 'audiobook', true, null::text, null::text, 'spotify:show:b')
+        ) as e (
+            listen_id, ms_played, reason_end, content_type, is_completed_listen,
+            spotify_track_uri, spotify_episode_uri, audiobook_uri
+        )
