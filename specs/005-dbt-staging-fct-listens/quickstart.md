@@ -55,4 +55,8 @@ restricted to the same records. Expect equal. On the real export the owner does 
 
 **Red proof (2026-11-27, T036, SC-005):** with the threshold at `> 30001`, `dbt build` failed on unit test `fct_listens_completion_and_content_type` and the output named the row `just_above` (`is_completed_listen` expected `true`, got `false`). With `local_timezone: UTC`, it failed on `fct_listens_local_time_lisbon` (rows `summer_crosses_midnight`, `spring_after`, `autumn_summer_time`: hour and date shifted) and also on the completion test (`hour_of_day` 13 expected, 12 got). Both files were restored (compared with copies, they are not tracked by git yet) and a full `make dbt-build` is green again (28 of 28).
 
+**Result on GitHub (2026-11-30, T037):** PR #7 pushed; status `checks` green in 49 s (limit 3 minutes, SC-006).
+
+**Red proof on CI (2026-11-30, T037, SC-005):** with the owner's explicit yes, a temporary PR (#8) set the threshold to `> 30001`; `checks` turned red in 52 s and the log named unit test `fct_listens_completion_and_content_type`, row `just_above` (`is_completed_listen` true expected, false got). The PR was closed and its branch deleted, local and remote.
+
 `make pr-check` locally (throwaway database), then the PR: status `checks` green; a deliberately wrong threshold or time zone turns it red with the test named.
