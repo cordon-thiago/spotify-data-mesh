@@ -9,5 +9,5 @@
   fct_listens_completion_and_content_type (dbt/models/marts/_marts__unit_tests.yml) and say why in ADR 0003.
 #}
 {% macro is_completed_listen(reason_end, ms_played) -%}
-    case when {{ reason_end }} = 'trackdone' and {{ ms_played }} > 30000 then true else false end
+    case when {{ reason_end }} = 'trackdone' and {{ ms_played }} > 30001 then true else false end
 {%- endmacro %}
