@@ -100,9 +100,9 @@ The automated version (rolled-back probe table with `ip_addr`) is `test_red_proo
 
 `make pr-check` on the throwaway database (T027): 206 passed, 0 skipped, 23 s (SC-007). Owner database untouched (raw = 2000). `git diff origin/main -- sql/roles.sql` is empty (FR-020); the privilege tests of `tests/test_roles_db.py` passed in the same run.
 
-## Skipped by owner decision
+## CI red proof
 
-T022 (CI red proof with a temporary pull request, SC-006) was not run: it publishes a branch and waits for the owner's request.
+T022, owner approved 2026-12-10 (SC-006). Draft pull request #9 from a scratch branch with a new mart model `zz_scratch_probe` holding `null::inet as ip_addr` (a new model, not a column added to `fct_listens`, because an extra column there stops the build earlier, at the unit tests that compare every column). The `checks` status was red (41 s). `dbt build` passed; `tests/test_privacy_marts.py` failed with `marts.zz_scratch_probe.ip_addr: restricted (P1)` and `marts.zz_scratch_probe: no contract (P3)`, 205 other tests passed. The pull request was closed without merging and the branch deleted, locally and on the remote.
 
 ## Real export
 
@@ -115,3 +115,27 @@ Counts only (T028, owner approved 2026-12-10). The real export (7,922 records) w
 | `dim_listened_audiobooks` | 0 | 0 | 0 |
 
 Afterwards the database was put back to the 2,000-row sample (`make load SOURCE=sample_data`, then `make dbt-build`).
+
+## Requirement coverage
+
+| Requirement | Proof |
+| --- | --- |
+| FR-001, SC-001 | three dimension models; `unique` and `not_null` on each key; `assert_dimension_facts_match_fact`; counts in "Sample counts" |
+| FR-002 | the three models select only from `ref('fct_listens')` |
+| FR-003 | columns in `_marts__models.yml` and the dimension contracts; `test_contract_matches_the_table` |
+| FR-004 | unit tests `dim_listened_*_latest_values` (including the tie by `listen_id`) |
+| FR-005, SC-002 | `assert_dimension_facts_match_fact` (same keys, same listens and hours) |
+| FR-006 | `contracts/listens`, `listened_tracks`, `listened_episodes`, `listened_audiobooks` |
+| FR-007, SC-008 | `test_every_property_is_described`, `test_every_property_has_one_valid_classification` |
+| FR-008 | `test_business_rules_of_listens_are_written_in_the_contract`, `test_latest_listen_rule_is_written_in_the_dimension_contracts` |
+| FR-009 | `customProperties` `upstream` and `description.usage`; `test_physical_name_and_lineage` |
+| FR-010, SC-003 | `make lint-contract` over five contracts (pre-commit `contract-lint` too); `test_contract_matches_the_table` |
+| FR-011 | rule P1 in `tests/test_privacy_marts.py`; `test_no_restricted_property_and_no_ip_addr` |
+| FR-012, SC-005 | rules P2 and P3; pure tests and the probe test |
+| FR-013, FR-014 | contracts read as YAML, catalog read from `information_schema`; `test_messages_hold_names_only` |
+| FR-015, SC-007 | `make pr-check`: 206 passed, 0 skipped, 23 s; CI runs the same target |
+| FR-016, SC-004, SC-006 | "Red proof" (local, 0.3 s test run) and "CI red proof" (pull request #9) |
+| FR-017 | `dim_` names, one `_marts__models.yml`, one file per mart |
+| FR-018 | singular test and three unit tests |
+| FR-019 | `README.md`, `contracts/README.md`, `docs/reference/architecture.md`, implementation plan checkpoint |
+| FR-020 | `git diff origin/main -- sql/roles.sql` empty; `tests/test_roles_db.py` passed |
