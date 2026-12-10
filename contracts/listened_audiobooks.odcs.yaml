@@ -1,0 +1,75 @@
+apiVersion: v3.1.0
+kind: DataContract
+id: listened_audiobooks
+name: listened_audiobooks
+version: 1.0.0
+status: active
+domain: listening
+description:
+  purpose: >-
+    Curated dimension with one row per audiobook listened to, with its listening totals. Built by dbt
+    from the listens product.
+  limitations: >-
+    Descriptive values come from the most recent listen of the item (largest start time, ties by largest
+    listen id), so an item that was renamed appears once. Chapters are not a dimension: every chapter
+    listen counts for its audiobook, so listens and hours roll up all chapters.
+  usage: >-
+    Source: listens (marts.fct_listens). Read by the agent role. Join to listens on the key.
+customProperties:
+  - property: upstream
+    value: listens
+roles:
+  - role: dbt
+    access: write
+    description: Builds and replaces the table.
+  - role: agent
+    access: read
+    description: Reads the table; it is curated data without restricted fields.
+schema:
+  - name: marts.dim_listened_audiobooks
+    physicalName: marts.dim_listened_audiobooks
+    physicalType: table
+    description: One row per audiobook the owner listened to.
+    properties:
+      - name: audiobook_uri
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Spotify identifier of the audiobook. The key, unique.
+      - name: audiobook_title
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Title of the audiobook in its most recent listen. Null when the export has none.
+      - name: first_listened_at
+        logicalType: timestamp
+        physicalType: timestamp with time zone
+        required: false
+        classification: internal
+        description: >-
+          Start instant (UTC) of the earliest listen of the item.
+      - name: last_listened_at
+        logicalType: timestamp
+        physicalType: timestamp with time zone
+        required: false
+        classification: internal
+        description: >-
+          Start instant (UTC) of the latest listen of the item.
+      - name: listens
+        logicalType: integer
+        physicalType: bigint
+        required: false
+        classification: internal
+        description: >-
+          Number of listens of the item. Every listen counts, completed or not.
+      - name: hours_listened
+        logicalType: number
+        physicalType: numeric
+        required: false
+        classification: internal
+        description: >-
+          Sum of ms_played of the item divided by 3,600,000.

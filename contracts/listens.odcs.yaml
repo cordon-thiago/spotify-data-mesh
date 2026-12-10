@@ -1,0 +1,240 @@
+apiVersion: v3.1.0
+kind: DataContract
+id: listens
+name: listens
+version: 1.0.0
+status: active
+domain: listening
+description:
+  purpose: >-
+    Curated table of listens, one row per listen of the personal Spotify export, ready for analysis.
+    Built by dbt from the restricted source product spotify-streams.
+  limitations: >-
+    Private sessions (incognito_mode true) are excluded by the owner's policy (ADR 0003): they are the
+    listener's choice not to be recorded. Exact duplicates are removed. A completed listen is reason_end
+    trackdone with ms_played greater than 30000. Local date, hour and day of week are taken from the
+    start instant in Europe/Lisbon, not from the UTC end instant. Content type comes from which
+    descriptor group is filled. ip_addr is not in this product, by construction.
+  usage: >-
+    Source: spotify-streams, through the staging and intermediate layers that drop ip_addr. Consumers:
+    listened_tracks, listened_episodes and listened_audiobooks, and the agent role, which reads this
+    table only.
+customProperties:
+  - property: upstream
+    value: spotify-streams
+roles:
+  - role: dbt
+    access: write
+    description: Builds and replaces the table.
+  - role: agent
+    access: read
+    description: Reads the table; it is curated data without restricted fields.
+schema:
+  - name: marts.fct_listens
+    physicalName: marts.fct_listens
+    physicalType: table
+    description: One row per listen after deduplication, private sessions excluded.
+    properties:
+      - name: listen_id
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Identity of the listen, from the deduplication rule of the intermediate layer. Unique.
+      - name: start_ts
+        logicalType: timestamp
+        physicalType: timestamp with time zone
+        required: false
+        classification: internal
+        description: >-
+          Instant the listen started, in UTC: the export ts (end of the stream) minus ms_played.
+      - name: end_ts
+        logicalType: timestamp
+        physicalType: timestamp with time zone
+        required: false
+        classification: internal
+        description: >-
+          Instant the listen ended, in UTC (the export ts).
+      - name: local_date
+        logicalType: date
+        physicalType: date
+        required: false
+        classification: internal
+        description: >-
+          Date of the start instant in Europe/Lisbon.
+      - name: hour_of_day
+        logicalType: integer
+        physicalType: integer
+        required: false
+        classification: internal
+        description: >-
+          Hour, 0 to 23, of the start instant in Europe/Lisbon.
+      - name: day_of_week
+        logicalType: integer
+        physicalType: integer
+        required: false
+        classification: internal
+        description: >-
+          ISO day of week of the start instant in Europe/Lisbon, 1 = Monday to 7 = Sunday.
+      - name: content_type
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          music, podcast or audiobook. It follows which descriptor group is filled (track, episode or
+          audiobook fields), never the file name.
+      - name: ms_played
+        logicalType: integer
+        physicalType: integer
+        required: false
+        classification: internal
+        description: >-
+          Milliseconds played in the listen.
+      - name: is_completed_listen
+        logicalType: boolean
+        physicalType: boolean
+        required: false
+        classification: internal
+        description: >-
+          True when reason_end is trackdone and ms_played is greater than 30000 (owner's rule; exactly 30000
+          does not count). A null reason_end is not completed. Never null.
+      - name: track_name
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Name of the track. Null unless the listen is music.
+      - name: artist_name
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Artist of the track. Null unless the listen is music: podcasts and audiobooks never count as
+          artists.
+      - name: album_name
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Album of the track. Null unless the listen is music.
+      - name: spotify_track_uri
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Spotify identifier of the track. Null unless the listen is music.
+      - name: episode_name
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Name of the podcast episode. Null unless the listen is a podcast.
+      - name: episode_show_name
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Name of the podcast show. Null unless the listen is a podcast.
+      - name: spotify_episode_uri
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Spotify identifier of the episode. Null unless the listen is a podcast.
+      - name: audiobook_title
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Title of the audiobook. Null unless the listen is an audiobook.
+      - name: audiobook_uri
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Spotify identifier of the audiobook. Null unless the listen is an audiobook.
+      - name: audiobook_chapter_uri
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Spotify identifier of the audiobook chapter. Null unless the listen is an audiobook.
+      - name: audiobook_chapter_title
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Title of the audiobook chapter. Null unless the listen is an audiobook.
+      - name: platform
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Platform the listen was played on, as reported by the export.
+      - name: conn_country
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: confidential
+        description: >-
+          Two-letter code of the country of the connection. Confidential: kept in curated products, shared
+          with care.
+      - name: reason_start
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Why the listen started, as reported by the export.
+      - name: reason_end
+        logicalType: string
+        physicalType: text
+        required: false
+        classification: internal
+        description: >-
+          Why the listen ended, as reported by the export. trackdone means the item played to its end.
+      - name: shuffle
+        logicalType: boolean
+        physicalType: boolean
+        required: false
+        classification: internal
+        description: >-
+          Whether shuffle was on. Null means unknown, not false; leave null out of rate denominators.
+      - name: skipped
+        logicalType: boolean
+        physicalType: boolean
+        required: false
+        classification: internal
+        description: >-
+          Whether the listener skipped the item. Null means unknown, not false; leave null out of rate
+          denominators.
+      - name: offline
+        logicalType: boolean
+        physicalType: boolean
+        required: false
+        classification: internal
+        description: >-
+          Whether the listen was played offline. Null means unknown, not false; leave null out of rate
+          denominators.
+      - name: incognito_mode
+        logicalType: boolean
+        physicalType: boolean
+        required: false
+        classification: internal
+        description: >-
+          Whether the session was private. False or null only in this table: private sessions are excluded.
+          Null means unknown, not false.

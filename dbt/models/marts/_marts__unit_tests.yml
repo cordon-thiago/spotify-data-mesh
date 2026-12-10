@@ -191,13 +191,13 @@ unit_tests:
       rows: |
         select * from (values
             ('spotify:track:t1', 'new name', 'new artist', 'new album', timestamptz '2026-05-01 10:00:00+00',
-                timestamptz '2026-05-02 10:00:00+00', 2, 1.5::numeric),
+                timestamptz '2026-05-02 10:00:00+00', 2, (5400000::bigint / 3600000.0)),
             ('spotify:track:t2', 'same name', 'same artist', 'same album', timestamptz '2026-05-03 10:00:00+00',
-                timestamptz '2026-05-03 10:00:00+00', 1, 0.5::numeric),
+                timestamptz '2026-05-03 10:00:00+00', 1, (1800000::bigint / 3600000.0)),
             ('spotify:track:t3', 'same name', 'same artist', 'same album', timestamptz '2026-05-04 10:00:00+00',
-                timestamptz '2026-05-04 10:00:00+00', 1, 0.5::numeric),
+                timestamptz '2026-05-04 10:00:00+00', 1, (1800000::bigint / 3600000.0)),
             ('spotify:track:t4', 'tie b name', 'tie b artist', 'tie b album', timestamptz '2026-05-05 10:00:00+00',
-                timestamptz '2026-05-05 10:00:00+00', 2, 1.0::numeric)
+                timestamptz '2026-05-05 10:00:00+00', 2, (3600000::bigint / 3600000.0))
         ) as e (spotify_track_uri, track_name, artist_name, album_name, first_listened_at, last_listened_at, listens,
             hours_listened)
 
@@ -247,9 +247,9 @@ unit_tests:
       rows: |
         select * from (values
             ('spotify:episode:e1', 'new episode', 'new show', timestamptz '2026-05-01 10:00:00+00',
-                timestamptz '2026-05-02 10:00:00+00', 2, 1.5::numeric),
+                timestamptz '2026-05-02 10:00:00+00', 2, (5400000::bigint / 3600000.0)),
             ('spotify:episode:e2', 'other episode', 'other show', timestamptz '2026-05-03 10:00:00+00',
-                timestamptz '2026-05-03 10:00:00+00', 1, 0.5::numeric)
+                timestamptz '2026-05-03 10:00:00+00', 1, (1800000::bigint / 3600000.0))
         ) as e (spotify_episode_uri, episode_name, episode_show_name, first_listened_at, last_listened_at, listens,
             hours_listened)
 
@@ -299,7 +299,7 @@ unit_tests:
       rows: |
         select * from (values
             ('spotify:show:b1', 'new title', timestamptz '2026-05-01 10:00:00+00',
-                timestamptz '2026-05-02 10:00:00+00', 2, 1.5::numeric),
+                timestamptz '2026-05-02 10:00:00+00', 2, (5400000::bigint / 3600000.0)),
             ('spotify:show:b2', 'other title', timestamptz '2026-05-03 10:00:00+00',
-                timestamptz '2026-05-03 10:00:00+00', 1, 0.5::numeric)
+                timestamptz '2026-05-03 10:00:00+00', 1, (1800000::bigint / 3600000.0))
         ) as e (audiobook_uri, audiobook_title, first_listened_at, last_listened_at, listens, hours_listened)
