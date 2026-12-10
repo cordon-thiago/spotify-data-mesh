@@ -46,8 +46,8 @@ roles: ## Create layers, roles and grants from sql/roles.sql (needs DBT_PASSWORD
 	@test -n "$(DBT_PASSWORD)" -a -n "$(AGENT_PASSWORD)" || { echo "error: DBT_PASSWORD and AGENT_PASSWORD are required, see .env.example"; exit 2; }
 	@docker compose exec -T db psql -v ON_ERROR_STOP=1 -v dbt_password='$(DBT_PASSWORD)' -v agent_password='$(AGENT_PASSWORD)' -U $(POSTGRES_USER) -d $(POSTGRES_DB) < sql/roles.sql
 
-lint-contract: ## Validate the data contract with the Data Contract CLI
-	uv run datacontract lint contracts/spotify_streams.odcs.yaml
+lint-contract: ## Validate every data contract with the Data Contract CLI
+	@for f in contracts/*.odcs.yaml; do uv run datacontract lint "$$f" || exit 1; done
 
 load: ## Load streaming history into raw.spotify_streams (SOURCE=sample_data)
 	uv run python ingest/load.py --source $(or $(SOURCE),sample_data)

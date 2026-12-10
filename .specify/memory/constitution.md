@@ -1,12 +1,11 @@
 <!--
 Sync Impact Report
-Version change: 1.0.2 -> 1.0.3 (PATCH, wording clarification)
-Modified: Technology and Repository Constraints, naming line: `content_type` values are now
-`music`, `podcast` or `audiobook` (was `music`/`podcast`).
-Reason: Phase 3 clarification (specs/005-dbt-staging-fct-listens/spec.md, 2026-11-22) decided that
-audiobook records get their own content type instead of being hidden; the export carries the audiobook
-fields even though the current export has none.
-Templates and plans checked: spec, plan and tasks of Phase 3 already use the three values.
+Version change: 1.0.3 -> 1.0.4 (PATCH, wording clarification)
+Modified: Principle II, the list of data products: `listened_catalog` is replaced by
+`listened_tracks`, `listened_episodes` and `listened_audiobooks`.
+Reason: Phase 4 clarification (specs/006-catalog-privacy-check/spec.md, 2026-12-01) splits the listened
+catalog into one product per content type, because each type has its own key and attributes.
+Templates and plans checked: spec, plan and tasks of Phase 4 already use the three names.
 -->
 
 # Spotify Data Mesh Constitution
@@ -24,7 +23,8 @@ Rationale: the agent's reads leave the machine for the LLM provider, and prompts
 security boundary.
 
 ### II. Contracts as Code
-Every data product (`spotify_streams`, `listens`, `listened_catalog`) MUST have an ODCS
+Every data product (`spotify_streams`, `listens`, `listened_tracks`,
+`listened_episodes`, `listened_audiobooks`) MUST have an ODCS
 contract in `contracts/`, validated by the Data Contract CLI. Every contract property MUST carry
 a classification (restricted, confidential, internal). A CI test MUST fail if any restricted
 field appears in a mart. Business rules the source does not define (completed listen threshold,
@@ -95,4 +95,4 @@ changes MUST NOT weaken the privacy guarantee without a MAJOR bump and an ADR. E
 review MUST verify compliance; deviations MUST be justified in the plan's complexity tracking.
 Runtime guidance lives in `.claude/plans/implementation-plan.md`.
 
-**Version**: 1.0.3 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-11-25
+**Version**: 1.0.4 | **Ratified**: 2026-10-25 | **Last Amended**: 2026-12-10

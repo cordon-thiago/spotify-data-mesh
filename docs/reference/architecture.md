@@ -18,7 +18,7 @@ Only part of the design exists. Diagrams use solid boxes for what is implemented
 | 1 | Raw ingestion into `raw.spotify_streams` | Done |
 | 2 | Roles, schemas, grants, first contract | Done |
 | 3 | dbt staging, deduplication, `fct_listens` | Done |
-| 4 | Catalog product, contracts as code, privacy CI | Planned |
+| 4 | Listened catalog (three dimensions), contracts as code, privacy CI | Done |
 | 5 | Eval harness, configuration A | Planned |
 | 6 | Configuration B, larger eval | Planned |
 | 7 | Semantic layer, configuration C | Planned |
@@ -61,7 +61,7 @@ flowchart LR
 | Python 3.12 and uv | Ingestion scripts, sample generator, tests. Dependencies pinned in `pyproject.toml` and `uv.lock`. | Implemented |
 | Make | Single entry point: `up`, `down`, `reset`, `psql`, `sample`, `test`, `raw-table`, `load`, `inspect`. There is no orchestrator. | Implemented |
 | dbt v2 (`dbt-oss`) | Transformations, tests, documentation. Postgres adapter is experimental, see [ADR 0001](../adr/0001-dbt-v2-experimental-postgres.md). Run it as `bin/dbt` or `make dbt-build`. | Implemented, Phase 3 |
-| ODCS contracts | One YAML contract per data product, checked with the Data Contract CLI. `spotify_streams` exists; the others come in Phase 4. | Partly implemented, Phase 2 done |
+| ODCS contracts | One YAML contract per data product, checked with the Data Contract CLI. Five contracts: `spotify_streams`, `listens`, `listened_tracks`, `listened_episodes`, `listened_audiobooks`. | Implemented, Phase 4 |
 | Semantic layer | Governed metrics and dimensions. MetricFlow or Cube, decided in Phase 7. | Planned |
 | Agent | Three configurations over the same model and base prompt. | Planned, Phases 5 to 7 |
 | Eval harness | Frozen questions, reviewed expected SQL, reports. | Planned, Phases 5 to 8 |
@@ -77,7 +77,7 @@ flowchart LR
     raw --> stg[staging<br/>stg_spotify__streams<br/>view]
     stg --> int[intermediate<br/>int_streams_deduplicated]
     int -->|drops ip_addr, removes duplicates and incognito rows| fct[marts<br/>fct_listens<br/>table]
-    int --> dim[marts<br/>dim_listened_catalog<br/>table]:::planned
+    fct --> dim[marts<br/>dim_listened_tracks<br/>dim_listened_episodes<br/>dim_listened_audiobooks<br/>tables]
     fct --> sem[semantic<br/>metrics and dimensions]:::planned
     dim --> sem
     sem --> agent[Agent]:::planned
@@ -94,7 +94,7 @@ flowchart LR
 | Raw | `raw` | One row per export record, unchanged, plus `source_file` and `loaded_at`. | Table, replaced on each load | Implemented |
 | Staging | `staging` | Rename and cast. Start time is `ts - ms_played`. `offline_timestamp` stays a number. Keeps `ip_addr` (the `agent` role has no grant on this schema). | View | Implemented, Phase 3 |
 | Intermediate | `staging` (views named `int_*`) | Drops `ip_addr`, removes duplicates (the owner's identity rule), excludes incognito rows. It lives in `staging` so that no schema or grant had to change and the `agent` role cannot read it. | View | Implemented, Phase 3 |
-| Marts | `marts` | `fct_listens` (`local_date`, `hour_of_day`, `day_of_week` in Europe/Lisbon, `content_type`, `is_completed_listen`) and `dim_listened_catalog` keyed by `spotify_track_uri`. | Table | `fct_listens` implemented (Phase 3), `dim_listened_catalog` in Phase 4 |
+| Marts | `marts` | `fct_listens` (`local_date`, `hour_of_day`, `day_of_week` in Europe/Lisbon, `content_type`, `is_completed_listen`) and three dimensions built from it, one per content type: `dim_listened_tracks` (key `spotify_track_uri`), `dim_listened_episodes` (`spotify_episode_uri`) and `dim_listened_audiobooks` (`audiobook_uri`). | Table | Implemented, Phases 3 and 4 |
 | Semantic | `semantic` | Metrics: `hours_listened`, `completed_listens`, `skip_rate`, `distinct_artists`, `listens`. | n/a | Schema created (Phase 2), objects in Phase 7 |
 
 Model naming follows dbt conventions: `stg_<source>__<entity>`, `fct_`, `dim_`, one `_<folder>__models.yml` per folder. The planned folder layout is in the implementation plan.
@@ -103,7 +103,9 @@ Model naming follows dbt conventions: `stg_<source>__<entity>`, `fct_`, `dim_`, 
 
 ```mermaid
 erDiagram
-    fct_listens }o--|| dim_listened_catalog : spotify_track_uri
+    fct_listens }o--|| dim_listened_tracks : spotify_track_uri
+    fct_listens }o--|| dim_listened_episodes : spotify_episode_uri
+    fct_listens }o--|| dim_listened_audiobooks : audiobook_uri
     fct_listens {
         timestamptz started_at
         date local_date
@@ -114,15 +116,28 @@ erDiagram
         boolean is_completed_listen
         text spotify_track_uri
     }
-    dim_listened_catalog {
+    dim_listened_tracks {
         text spotify_track_uri PK
         text track_name
         text artist_name
         text album_name
+        timestamptz first_listened_at
+        timestamptz last_listened_at
+        bigint listens
+        numeric hours_listened
+    }
+    dim_listened_episodes {
+        text spotify_episode_uri PK
+        text episode_name
+        text episode_show_name
+    }
+    dim_listened_audiobooks {
+        text audiobook_uri PK
+        text audiobook_title
     }
 ```
 
-The column lists are illustrative. The exact columns are decided in Phases 3 and 4.
+The column lists of `fct_listens` are illustrative. The episode and audiobook dimensions carry the same four listening columns as the tracks dimension (`first_listened_at`, `last_listened_at`, `listens`, `hours_listened`).
 
 ## Data products and contracts
 
@@ -132,12 +147,12 @@ Each product has one ODCS contract in `contracts/`, with a classification on eve
 flowchart TD
     src[Spotify export]
     p1[spotify_streams<br/>source-aligned<br/>Phase 2]
-    p2[listens<br/>curated<br/>Phase 4]:::planned
-    p3[listened_catalog<br/>curated<br/>Phase 4]:::planned
+    p2[listens<br/>curated<br/>Phase 4]
+    p3[listened_tracks<br/>listened_episodes<br/>listened_audiobooks<br/>curated<br/>Phase 4]
     p4[account data<br/>source-aligned<br/>Phase 9, optional]:::planned
     src --> p1
     p1 --> p2
-    p1 --> p3
+    p2 --> p3
     p4 -.->|joined by spotify_track_uri| p3
 
     classDef planned stroke-dasharray: 5 5,color:#666
@@ -173,7 +188,7 @@ flowchart LR
 | --- | --- | --- |
 | Roles | `owner` (sees raw), `dbt` (builds), `agent` (reads curated and semantic schemas only). Grants in `sql/roles.sql`, applied with `make roles`. The agent has no grant on `raw` or `staging`. | Implemented, Phase 2 |
 | Row limit and audit log | Every agent query is limited and logged locally (question, generated query, row count). | Planned |
-| Privacy CI | A test fails if any restricted field appears in a mart. | Planned, Phase 4 |
+| Privacy CI | `tests/test_privacy_marts.py` fails if a restricted name reaches any schema past the staging source, or if a mart column or table is missing from the contracts. | Implemented, Phase 4 |
 | Incognito policy | Rows with `incognito_mode = true` are excluded from curated products by default. | Implemented, Phase 3 |
 | Git hygiene | `data/` and `.env` are git-ignored. `tests/test_repo_hygiene.py` fails if a tracked or untracked text file contains an IP address outside the documentation ranges. | Implemented |
 | Safe output | The loader and inspector print counts, never values. Database errors are filtered so values are not echoed. | Implemented |
@@ -284,8 +299,8 @@ spotify-data-mesh/
   sql/              raw_spotify_streams.sql, roles.sql
   tests/            generator, inspector, loader and repo hygiene tests
   docs/             adr/ (decisions), guides/, reference/ (this document, findings)
-  specs/            Spec Kit artifacts per phase (001, 002, 003)
-  contracts/        spotify_streams.odcs.yaml (listens and listened_catalog come in Phase 4)
+  specs/            Spec Kit artifacts per phase (001 to 006)
+  contracts/        five ODCS contracts: spotify_streams, listens, listened_tracks, listened_episodes, listened_audiobooks
   dbt/              models (staging, intermediate, marts), macros, tests
   agent/            empty until Phase 5
   eval/             empty until Phase 5

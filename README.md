@@ -2,7 +2,7 @@
 
 A personal data mesh over the Spotify extended streaming history export: Postgres, dbt, ODCS data contracts, a semantic layer and an AI agent, with an eval that compares three agent configurations. The hypothesis is that data contracts and a semantic layer make the agent err less than raw SQL over tables.
 
-This repository is at **Phase 3: dbt staging and `fct_listens`**. Next: Phase 4, the catalog product and the privacy check.
+This repository is at **Phase 4: listened catalog and privacy check**. Next: Phase 5, the eval harness and configuration A.
 
 - Plan: [.claude/plans/implementation-plan.md](.claude/plans/implementation-plan.md) and [business rules](.claude/plans/business-rules.md)
 - Architecture: [docs/reference/architecture.md](docs/reference/architecture.md)
@@ -45,7 +45,7 @@ make psql                # open psql; try: select count(*) from raw.spotify_stre
 | `make roles` | Create the layers `staging`, `marts`, `semantic`, the roles `dbt` and `agent`, and the grants |
 | `make libpq-check` | Install the `libpq5` system library when it is missing (asks for `sudo`) |
 | `make dbt-build` | Build and test the dbt project (`DBT_ARGS="--select ..."` to choose) |
-| `make lint-contract` | Validate the data contract in `contracts/` |
+| `make lint-contract` | Validate every data contract in `contracts/` |
 | `make test` | Run the test suite |
 | `make hooks` | Install the commit-stage checks (a git pre-commit hook) |
 | `make lint` | Run every file check over all tracked files |

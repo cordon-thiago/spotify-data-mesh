@@ -39,3 +39,76 @@ models:
         description: Connection country code. Confidential.
       - name: incognito_mode
         description: False or null only in this table; private sessions are excluded.
+
+  - name: dim_listened_tracks
+    description: >-
+      One row per track (spotify_track_uri) the owner listened to, built from fct_listens. Name, artist and album
+      are the values of the most recent listen of the track (largest start_ts, ties by largest listen_id), so
+      one track that was renamed appears once. listens counts every listen, completed or not. Artist exists
+      only here: podcasts and audiobooks never count as artists. Read by the agent role.
+    columns:
+      - name: spotify_track_uri
+        description: Spotify identifier of the track. The key.
+        data_tests:
+          - unique
+          - not_null
+      - name: track_name
+        description: Name of the track in its most recent listen. Nullable.
+      - name: artist_name
+        description: Artist of the track in its most recent listen. Nullable.
+      - name: album_name
+        description: Album of the track in its most recent listen. Nullable.
+      - name: first_listened_at
+        description: Start instant (UTC, timestamptz) of the earliest listen of the track.
+      - name: last_listened_at
+        description: Start instant (UTC, timestamptz) of the latest listen of the track.
+      - name: listens
+        description: Number of listens of the track, completed or not (bigint).
+      - name: hours_listened
+        description: Sum of ms_played of the track divided by 3,600,000 (numeric).
+
+  - name: dim_listened_episodes
+    description: >-
+      One row per podcast episode (spotify_episode_uri) the owner listened to, built from fct_listens. Episode
+      and show name are the values of the most recent listen. listens counts every listen, completed or not.
+      The show takes the place of the artist. Read by the agent role.
+    columns:
+      - name: spotify_episode_uri
+        description: Spotify identifier of the episode. The key.
+        data_tests:
+          - unique
+          - not_null
+      - name: episode_name
+        description: Name of the episode in its most recent listen. Nullable.
+      - name: episode_show_name
+        description: Name of the show in the most recent listen of the episode. Nullable.
+      - name: first_listened_at
+        description: Start instant (UTC, timestamptz) of the earliest listen of the episode.
+      - name: last_listened_at
+        description: Start instant (UTC, timestamptz) of the latest listen of the episode.
+      - name: listens
+        description: Number of listens of the episode, completed or not (bigint).
+      - name: hours_listened
+        description: Sum of ms_played of the episode divided by 3,600,000 (numeric).
+
+  - name: dim_listened_audiobooks
+    description: >-
+      One row per audiobook (audiobook_uri) the owner listened to, built from fct_listens. Chapters are not a
+      dimension: a chapter listen counts for its audiobook. The title is the value of the most recent listen.
+      listens counts every listen, completed or not. Read by the agent role.
+    columns:
+      - name: audiobook_uri
+        description: Spotify identifier of the audiobook. The key.
+        data_tests:
+          - unique
+          - not_null
+      - name: audiobook_title
+        description: Title of the audiobook in its most recent listen. Nullable.
+      - name: first_listened_at
+        description: Start instant (UTC, timestamptz) of the earliest listen of the audiobook.
+      - name: last_listened_at
+        description: Start instant (UTC, timestamptz) of the latest listen of the audiobook.
+      - name: listens
+        description: Number of listens of the audiobook, chapters included, completed or not (bigint).
+      - name: hours_listened
+        description: Sum of ms_played of the audiobook divided by 3,600,000 (numeric).
