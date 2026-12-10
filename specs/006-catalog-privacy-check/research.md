@@ -41,6 +41,7 @@ Decisions for the open items of [plan.md](plan.md). Each has the decision, the r
 - **Decision**: state the upstream in the contract `description.usage` and in an ODCS `customProperties` entry `upstream`, listing the upstream product id. The linter must still pass; a probe task confirms the field is accepted before the four contracts are written (fallback: `description.usage` only).
 - **Reason**: FR-009 asks for declared lineage; ODCS has no first-class upstream field in the v3.1 schema used by `spotify_streams`.
 - **Alternatives**: `links` or `authoritativeDefinitions`: meant for external documentation, not product lineage.
+- **Probe result (T003, 2026-12-10)**: PASS. A scratch copy of `spotify_streams.odcs.yaml` with a top-level `customProperties: [{property: upstream, value: spotify-streams}]` lints clean with `datacontract lint`. The four contracts use `customProperties` and also name the upstream in `description.usage`.
 
 ## R7. Contract and table match, with order
 

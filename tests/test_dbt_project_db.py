@@ -1,6 +1,6 @@
 """Checks on the dbt build output, run against the real database as the real roles.
 
-Covers privacy (no IP address column outside raw), what the agent can read, and that
+Covers what the agent can read (the column privacy check lives in tests/test_privacy_marts.py), and that
 the dbt role still cannot destroy raw data. A value is never printed or compared by
 text: the tests only assert counts, booleans and the database's refusal (SQLSTATE 42501).
 
@@ -114,25 +114,6 @@ def raw_table(owner):
     owner.execute(f"INSERT INTO {name} VALUES (1)")
     yield name
     owner.execute(f"DROP TABLE IF EXISTS {name}")
-
-
-# --- SC-004 / FR-005: the IP address stops at the staging layer -----------------------------
-
-
-def test_no_ip_addr_column_past_staging(built):
-    """Only raw and the staging model (restricted, no grant for agent) may hold ip_addr.
-
-    The intermediate layer and everything built from it must not (FR-005).
-    """
-    count = built.execute(
-        """
-        select count(*) from information_schema.columns
-        where column_name = 'ip_addr'
-          and table_schema not in ('raw', 'pg_catalog', 'information_schema')
-          and (table_schema, table_name) <> ('staging', 'stg_spotify__streams')
-        """
-    ).fetchone()[0]
-    assert count == 0
 
 
 # --- SC-007: the agent reads the curated table only ----------------------------------------

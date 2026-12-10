@@ -27,7 +27,9 @@ spotify-data-mesh/
   contracts/                             # one ODCS contract per data product
     spotify_streams.odcs.yaml
     listens.odcs.yaml
-    listened_catalog.odcs.yaml
+    listened_tracks.odcs.yaml
+    listened_episodes.odcs.yaml
+    listened_audiobooks.odcs.yaml
   dbt/
     dbt_project.yml
     packages.yml
@@ -43,9 +45,10 @@ spotify-data-mesh/
         _listens__models.yml
         _listens__semantic_models.yml
         fct_listens.sql
-      marts/catalog/
-        _catalog__models.yml
-        dim_listened_catalog.sql
+      marts/
+        dim_listened_tracks.sql
+        dim_listened_episodes.sql
+        dim_listened_audiobooks.sql
     tests/  macros/
   agent/                                 # configurations A, B and C
   eval/
@@ -112,8 +115,9 @@ Resolved when the phase that needs them starts.
 - Checkpoint (done 2026-11-27, sample database): `dbt build` green (3 models, 23 tests, 2 unit tests); staging 2,000 rows = raw; 61 private sessions and 3 duplicates removed, intermediate and fact 1,936; `content_type` music 1,547, podcast 288, audiobook 101; completed listens 311. The hand calculation of "hours between 22:00 and 06:00" was replaced, by the owner's decision, by a row-by-row inspection of 14 edge cases (partial SC-003, see the quickstart of Phase 3). `make pr-check` green in 21 s, and the red proof for the threshold and the time zone was shown.
 
 ### Phase 4: Catalog + privacy CI (concept: multiple data products, contracts as code)
-- `dim_listened_catalog` keyed by `spotify_track_uri`; contracts for `listens` and `listened_catalog`.
-- Data Contract CLI test; a test that **fails if any restricted field appears in marts**.
+- Three dimensions built from `fct_listens`, one per content type: `dim_listened_tracks` (key `spotify_track_uri`), `dim_listened_episodes` (`spotify_episode_uri`), `dim_listened_audiobooks` (`audiobook_uri`); descriptive values from the most recent listen.
+- Four contracts: `listens`, `listened_tracks`, `listened_episodes`, `listened_audiobooks`; `make lint-contract` lints all, and a test compares each contract with its table.
+- A privacy test that **fails if a restricted name reaches any schema past staging, or a mart column or table is missing from the contracts** (`tests/test_privacy_marts.py`).
 - Checkpoint: deliberately add `ip_addr` to a mart and watch the test fail.
 
 ### Phase 5: Initial eval, config A (concept: measurable baseline)
