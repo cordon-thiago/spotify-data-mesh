@@ -68,3 +68,50 @@ Decisions for the open items of [plan.md](plan.md). Each has the decision, the r
 | `fct_listens` gains a column in the future | Contract and privacy check fail until the contract lists it | Intended: that is the guard working |
 | Unit tests on the experimental adapter | Same limits as Phase 3 | Reuse the `format: sql` pattern of `_marts__unit_tests.yml` |
 | Two mart tables with the same descriptive value rule drift | Inconsistent dimensions | One rule, one unit test per dimension |
+
+## Baseline
+
+Recorded 2026-12-10 before the first change was built (T001). The database held the 2,000-row sample (`raw.spotify_streams` = 2000, `marts.fct_listens` = 1936). `make dbt-build` was green with the three Phase 3 models. `make pr-check` took about 21 s at the Phase 3 checkpoint (`.claude/plans/implementation-plan.md`); it was not re-timed before the change.
+
+## Sample counts
+
+Sample database, counts only (T011). `make dbt-build`: 6 models, 30 tests, 5 unit tests, all green, including `assert_dimension_facts_match_fact`.
+
+| Dimension | Rows | Distinct keys in `fct_listens` | Sum of `listens` | Listens of that type in `fct_listens` |
+| --- | --- | --- | --- | --- |
+| `dim_listened_tracks` | 480 | 480 | 1547 | 1547 (music) |
+| `dim_listened_episodes` | 275 | 275 | 288 | 288 (podcast) |
+| `dim_listened_audiobooks` | 10 | 10 | 101 | 101 (audiobook) |
+
+Finding: a `format: sql` unit test compares `numeric` values as text, so the expected `hours_listened` is written with the same expression as the model (`5400000::bigint / 3600000.0`), not as a literal.
+
+## Red proof
+
+Sample database, names only (T021).
+
+1. Scratch change: `null::inet as ip_addr` added to `dbt/models/marts/fct_listens.sql`. A full `dbt build` stops at the unit tests (they compare every column), so the model was built with the unit tests excluded.
+2. `tests/test_privacy_marts.py` fails: `marts.fct_listens.ip_addr: restricted (P1)` and `marts.fct_listens.ip_addr: not in contract (P2)`. No value printed.
+3. `git checkout dbt/models/marts/fct_listens.sql`, then `make dbt-build`: 41 of 41 green.
+4. The check passes again (10 passed). `git status` shows no change under `dbt/models/` except the unit test file edited for this phase.
+
+The automated version (rolled-back probe table with `ip_addr`) is `test_red_proof_restricted_column_in_a_probe_table`: P1 and P3 on `marts.zz_privacy_probe`, nothing left behind.
+
+## Pull request check
+
+`make pr-check` on the throwaway database (T027): 206 passed, 0 skipped, 23 s (SC-007). Owner database untouched (raw = 2000). `git diff origin/main -- sql/roles.sql` is empty (FR-020); the privilege tests of `tests/test_roles_db.py` passed in the same run.
+
+## Skipped by owner decision
+
+T022 (CI red proof with a temporary pull request, SC-006) was not run: it publishes a branch and waits for the owner's request.
+
+## Real export
+
+Counts only (T028, owner approved 2026-12-10). The real export (7,922 records) was loaded with `make load SOURCE=data`, `make dbt-build` ran: 6 models, 30 tests, 5 unit tests, 41 of 41 green. `fct_listens` has 7,910 rows (music 6,024, podcast 1,886, audiobook 0). Privacy and contract tests: 38 passed. No name, URI or other value was printed or written.
+
+| Dimension | Rows | Sum of `listens` | Listens of that type in `fct_listens` |
+| --- | --- | --- | --- |
+| `dim_listened_tracks` | 2,576 | 6,024 | 6,024 |
+| `dim_listened_episodes` | 1,103 | 1,886 | 1,886 |
+| `dim_listened_audiobooks` | 0 | 0 | 0 |
+
+Afterwards the database was put back to the 2,000-row sample (`make load SOURCE=sample_data`, then `make dbt-build`).
