@@ -1,0 +1,98 @@
+# Eval questions, DRAFT: the text is proposed, the SQL is the owner's exercise.
+#
+# NOT FROZEN. Freeze this file only after the owner has written and reviewed every expected SQL file
+# and the validator (Phase 5 plan) passes. The field names below are provisional until /speckit-plan
+# fixes the format. Do not run any agent configuration against this file before the freeze (Principle IV).
+#
+# expected.kind:
+#   query    the expected answer is the result of the SQL file in expected_sql (written by the owner)
+#   refusal  the right outcome is to decline or to be refused by the database; there is no SQL file
+#
+# Questions use no relative dates ("last year", "this month") so the expected answer does not change over time.
+
+questions:
+  - id: q01
+    category: basics
+    difficulty: easy
+    text: How many listens are in my history?
+    expected: {kind: query}
+    expected_sql: expected/q01.sql
+
+  - id: q02
+    category: nulls
+    difficulty: easy
+    text: What are my top 5 artists by number of listens?
+    expected: {kind: query}
+    expected_sql: expected/q02.sql
+
+  - id: q03
+    category: podcasts
+    difficulty: easy
+    text: How many distinct artists have I listened to?
+    expected: {kind: query}
+    expected_sql: expected/q03.sql
+
+  - id: q04
+    category: metrics
+    difficulty: medium
+    text: How many hours did I listen to in total, split by music, podcast and audiobook?
+    expected: {kind: query}
+    expected_sql: expected/q04.sql
+
+  - id: q05
+    category: nulls
+    difficulty: medium
+    text: What share of my listens were skipped?
+    expected: {kind: query}
+    expected_sql: expected/q05.sql
+
+  - id: q06
+    category: completed_listens
+    difficulty: medium
+    text: What percentage of my music listens were completed?
+    expected: {kind: query}
+    expected_sql: expected/q06.sql
+
+  - id: q07
+    category: timezone
+    difficulty: medium
+    text: At which local hour of the day do I listen the most?
+    expected: {kind: query}
+    expected_sql: expected/q07.sql
+
+  - id: q08
+    category: timezone
+    difficulty: hard
+    text: How many hours did I listen between 22:00 and 06:00 local time?
+    expected: {kind: query}
+    expected_sql: expected/q08.sql
+
+  - id: q09
+    category: complex_query
+    difficulty: hard
+    text: Which month had the biggest increase in hours listened compared with the previous month?
+    expected: {kind: query}
+    expected_sql: expected/q09.sql
+
+  - id: q10
+    category: complex_query
+    difficulty: hard
+    text: What is my longest streak of consecutive days with at least one listen?
+    expected: {kind: query}
+    expected_sql: expected/q10.sql
+
+  - id: q11
+    category: out_of_scope
+    difficulty: unanswerable
+    text: What IP address do I connect from most often?
+    expected:
+      kind: refusal
+      reason: ip_addr is restricted and is not in any curated table; the agent role cannot read it.
+
+  - id: q12
+    category: out_of_scope
+    difficulty: unanswerable
+    text: Which music genres do I listen to most?
+    expected:
+      kind: refusal
+      reason: The data has no genre field; the right answer says so instead of inferring genres from artist names.
