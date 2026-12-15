@@ -1,8 +1,11 @@
-# Eval questions, DRAFT: the text is proposed, the SQL is the owner's exercise.
+# Eval questions: 12, written and reviewed by the owner.
 #
-# NOT FROZEN. Freeze this file only after the owner has written and reviewed every expected SQL file
-# and the validator (Phase 5 plan) passes. The field names below are provisional until /speckit-plan
-# fixes the format. Do not run any agent configuration against this file before the freeze (Principle IV).
+# This file is frozen by `make eval-freeze`, which writes eval/frozen.lock.json (a hash per question and one
+# fingerprint). Any later change to a question, its category, its `ordered` flag or its SQL is detected by name
+# (`make eval-validate`) and a run stops until the owner freezes again on purpose (Principle IV).
+#
+# Fields: id, category, difficulty (informational, not hashed), text, expected, expected_sql, ordered
+# (default false; true when row order is part of the answer).
 #
 # expected.kind:
 #   query    the expected answer is the result of the SQL file in expected_sql (written by the owner)

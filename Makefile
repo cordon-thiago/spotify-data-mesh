@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help up down reset psql psql-agent sample test raw-table roles lint-contract load inspect libpq-check dbt-build hooks lint scan pr-check test-ci
+.PHONY: help up down reset psql psql-agent sample test raw-table roles lint-contract load inspect libpq-check dbt-build hooks lint scan pr-check test-ci eval-validate eval-freeze eval
 
 # Load local settings (POSTGRES_*) from ENV_FILE (default .env) when it exists, and pass them to every command.
 # make pr-check selects .env.ci (throwaway credentials) so it never touches the owner's database.
@@ -35,6 +35,15 @@ psql-agent: ## Open psql as the agent role (read-only, curated data only)
 
 sample: ## Generate synthetic sample data (RECORDS=2000 SEED=42)
 	uv run python sample_data/generate.py --records $(or $(RECORDS),2000) --seed $(or $(SEED),42)
+
+eval-validate: ## Check the 12 eval questions and run every expected SQL (no model call)
+	uv run python eval/run.py --validate
+
+eval: ## Run the eval for one configuration and write the report (CONFIG=A)
+	uv run python eval/run.py --config $(or $(CONFIG),A) $(EVAL_ARGS)
+
+eval-freeze: ## Freeze the reviewed eval questions into eval/frozen.lock.json
+	uv run python eval/run.py --freeze
 
 test: ## Run the test suite
 	uv run pytest
