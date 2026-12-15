@@ -47,11 +47,10 @@ unit_tests:
             'music'::text as content_type,
             400000 as ms_played,
             true as is_completed_listen,
-            null::text as track_name, null::text as artist_name, null::text as album_name,
             'spotify:track:t'::text as spotify_track_uri,
-            null::text as episode_name, null::text as episode_show_name, null::text as spotify_episode_uri,
-            null::text as audiobook_title, null::text as audiobook_uri,
-            null::text as audiobook_chapter_uri, null::text as audiobook_chapter_title,
+            null::text as spotify_episode_uri,
+            null::text as audiobook_uri,
+            null::text as audiobook_chapter_uri,
             null::text as platform, null::text as conn_country,
             null::text as reason_start, 'trackdone'::text as reason_end,
             null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
@@ -113,13 +112,10 @@ unit_tests:
             e.content_type,
             e.ms_played,
             e.is_completed_listen,
-            null::text as track_name, null::text as artist_name, null::text as album_name,
             e.spotify_track_uri,
-            null::text as episode_name, null::text as episode_show_name,
             e.spotify_episode_uri,
-            null::text as audiobook_title,
             e.audiobook_uri,
-            null::text as audiobook_chapter_uri, null::text as audiobook_chapter_title,
+            null::text as audiobook_chapter_uri,
             null::text as platform, null::text as conn_country,
             null::text as reason_start, e.reason_end,
             null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
@@ -141,165 +137,105 @@ unit_tests:
   - name: dim_listened_tracks_latest_values
     description: >-
       The descriptive values of a track come from its most recent listen: two listens of one URI with different
-      names give one row with the later values, listens 2 and 1.5 hours. Two URIs with the same names stay two
-      rows. Two listens of one URI at the same instant are broken by the larger listen_id.
+      names give one row with the later values. Two URIs with the same names stay two rows. Two listens of one
+      URI at the same instant are broken by the larger listen_id. The dimension carries no listening measure.
     model: dim_listened_tracks
     given:
-      - input: ref('fct_listens')
+      - input: ref('int_streams_deduplicated')
         format: sql
         rows: |
           select
               c.listen_id,
               c.start_ts,
-              c.start_ts as end_ts,
-              date '2026-05-01' as local_date,
-              12 as hour_of_day,
-              5 as day_of_week,
-              'music'::text as content_type,
-              c.ms_played,
-              true as is_completed_listen,
+              c.spotify_track_uri,
               c.track_name,
               c.artist_name,
-              c.album_name,
-              c.spotify_track_uri,
-              null::text as episode_name,
-              null::text as episode_show_name,
-              null::text as spotify_episode_uri,
-              null::text as audiobook_title,
-              null::text as audiobook_uri,
-              c.chapter_uri as audiobook_chapter_uri, null::text as audiobook_chapter_title,
-              null::text as platform, null::text as conn_country,
-              null::text as reason_start, 'trackdone'::text as reason_end,
-              null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
-              null::boolean as incognito_mode
+              c.album_name
           from (values
-              ('a1', timestamptz '2026-05-01 10:00:00+00', 3600000, 'spotify:track:t1', 'old name', 'old artist',
-                  'old album', null::text),
-              ('a2', timestamptz '2026-05-02 10:00:00+00', 1800000, 'spotify:track:t1', 'new name', 'new artist',
-                  'new album', null::text),
-              ('b1', timestamptz '2026-05-03 10:00:00+00', 1800000, 'spotify:track:t2', 'same name', 'same artist',
-                  'same album', null::text),
-              ('b2', timestamptz '2026-05-04 10:00:00+00', 1800000, 'spotify:track:t3', 'same name', 'same artist',
-                  'same album', null::text),
-              ('tie_a', timestamptz '2026-05-05 10:00:00+00', 1800000, 'spotify:track:t4', 'tie a name',
-                  'tie a artist', 'tie a album', null::text),
-              ('tie_b', timestamptz '2026-05-05 10:00:00+00', 1800000, 'spotify:track:t4', 'tie b name',
-                  'tie b artist', 'tie b album', null::text)
-          ) as c (listen_id, start_ts, ms_played, spotify_track_uri, track_name, artist_name, album_name, chapter_uri)
+              ('a1', timestamptz '2026-05-01 10:00:00+00', 'spotify:track:t1', 'old name', 'old artist', 'old album'),
+              ('a2', timestamptz '2026-05-02 10:00:00+00', 'spotify:track:t1', 'new name', 'new artist', 'new album'),
+              ('b1', timestamptz '2026-05-03 10:00:00+00', 'spotify:track:t2', 'same name', 'same artist',
+                  'same album'),
+              ('b2', timestamptz '2026-05-04 10:00:00+00', 'spotify:track:t3', 'same name', 'same artist',
+                  'same album'),
+              ('tie_a', timestamptz '2026-05-05 10:00:00+00', 'spotify:track:t4', 'tie a name', 'tie a artist',
+                  'tie a album'),
+              ('tie_b', timestamptz '2026-05-05 10:00:00+00', 'spotify:track:t4', 'tie b name', 'tie b artist',
+                  'tie b album')
+          ) as c (listen_id, start_ts, spotify_track_uri, track_name, artist_name, album_name)
     expect:
       format: sql
       rows: |
         select * from (values
-            ('spotify:track:t1', 'new name', 'new artist', 'new album', timestamptz '2026-05-01 10:00:00+00',
-                timestamptz '2026-05-02 10:00:00+00', 2, (5400000::bigint / 3600000.0)),
-            ('spotify:track:t2', 'same name', 'same artist', 'same album', timestamptz '2026-05-03 10:00:00+00',
-                timestamptz '2026-05-03 10:00:00+00', 1, (1800000::bigint / 3600000.0)),
-            ('spotify:track:t3', 'same name', 'same artist', 'same album', timestamptz '2026-05-04 10:00:00+00',
-                timestamptz '2026-05-04 10:00:00+00', 1, (1800000::bigint / 3600000.0)),
-            ('spotify:track:t4', 'tie b name', 'tie b artist', 'tie b album', timestamptz '2026-05-05 10:00:00+00',
-                timestamptz '2026-05-05 10:00:00+00', 2, (3600000::bigint / 3600000.0))
-        ) as e (spotify_track_uri, track_name, artist_name, album_name, first_listened_at, last_listened_at, listens,
-            hours_listened)
+            ('spotify:track:t1', 'new name', 'new artist', 'new album'),
+            ('spotify:track:t2', 'same name', 'same artist', 'same album'),
+            ('spotify:track:t3', 'same name', 'same artist', 'same album'),
+            ('spotify:track:t4', 'tie b name', 'tie b artist', 'tie b album')
+        ) as e (spotify_track_uri, track_name, artist_name, album_name)
 
   - name: dim_listened_episodes_latest_values
     description: >-
       The episode and show names come from the most recent listen of the episode: two listens of one URI give
-      one row with the later values, listens 2 and 1.5 hours.
+      one row with the later values. A listen that also has a track URI is music and does not make an episode row.
     model: dim_listened_episodes
     given:
-      - input: ref('fct_listens')
+      - input: ref('int_streams_deduplicated')
         format: sql
         rows: |
           select
               c.listen_id,
               c.start_ts,
-              c.start_ts as end_ts,
-              date '2026-05-01' as local_date,
-              12 as hour_of_day,
-              5 as day_of_week,
-              'podcast'::text as content_type,
-              c.ms_played,
-              true as is_completed_listen,
-              null::text as track_name,
-              null::text as artist_name,
-              null::text as album_name,
-              null::text as spotify_track_uri,
-              c.episode_name,
-              c.episode_show_name,
+              c.spotify_track_uri,
               c.spotify_episode_uri,
-              null::text as audiobook_title,
-              null::text as audiobook_uri,
-              c.chapter_uri as audiobook_chapter_uri, null::text as audiobook_chapter_title,
-              null::text as platform, null::text as conn_country,
-              null::text as reason_start, 'trackdone'::text as reason_end,
-              null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
-              null::boolean as incognito_mode
+              c.episode_name,
+              c.episode_show_name
           from (values
-              ('a1', timestamptz '2026-05-01 10:00:00+00', 3600000, 'spotify:episode:e1', 'old episode', 'old show',
-                  null::text),
-              ('a2', timestamptz '2026-05-02 10:00:00+00', 1800000, 'spotify:episode:e1', 'new episode', 'new show',
-                  null::text),
-              ('b1', timestamptz '2026-05-03 10:00:00+00', 1800000, 'spotify:episode:e2', 'other episode',
-                  'other show', null::text)
-          ) as c (listen_id, start_ts, ms_played, spotify_episode_uri, episode_name, episode_show_name, chapter_uri)
+              ('a1', timestamptz '2026-05-01 10:00:00+00', null::text, 'spotify:episode:e1', 'old episode',
+                  'old show'),
+              ('a2', timestamptz '2026-05-02 10:00:00+00', null::text, 'spotify:episode:e1', 'new episode',
+                  'new show'),
+              ('b1', timestamptz '2026-05-03 10:00:00+00', null::text, 'spotify:episode:e2', 'other episode',
+                  'other show'),
+              ('m1', timestamptz '2026-05-04 10:00:00+00', 'spotify:track:t1', 'spotify:episode:e3', 'music wins',
+                  'music wins show')
+          ) as c (listen_id, start_ts, spotify_track_uri, spotify_episode_uri, episode_name, episode_show_name)
     expect:
       format: sql
       rows: |
         select * from (values
-            ('spotify:episode:e1', 'new episode', 'new show', timestamptz '2026-05-01 10:00:00+00',
-                timestamptz '2026-05-02 10:00:00+00', 2, (5400000::bigint / 3600000.0)),
-            ('spotify:episode:e2', 'other episode', 'other show', timestamptz '2026-05-03 10:00:00+00',
-                timestamptz '2026-05-03 10:00:00+00', 1, (1800000::bigint / 3600000.0))
-        ) as e (spotify_episode_uri, episode_name, episode_show_name, first_listened_at, last_listened_at, listens,
-            hours_listened)
+            ('spotify:episode:e1', 'new episode', 'new show'),
+            ('spotify:episode:e2', 'other episode', 'other show')
+        ) as e (spotify_episode_uri, episode_name, episode_show_name)
 
   - name: dim_listened_audiobooks_latest_values
     description: >-
-      Two chapters of one audiobook count as one row with listens 2 and 1.5 hours; the title comes from the
-      most recent listen.
+      Two chapters of one audiobook give one row; the title comes from the most recent listen. A listen that
+      also has a track or episode URI is not an audiobook row.
     model: dim_listened_audiobooks
     given:
-      - input: ref('fct_listens')
+      - input: ref('int_streams_deduplicated')
         format: sql
         rows: |
           select
               c.listen_id,
               c.start_ts,
-              c.start_ts as end_ts,
-              date '2026-05-01' as local_date,
-              12 as hour_of_day,
-              5 as day_of_week,
-              'audiobook'::text as content_type,
-              c.ms_played,
-              true as is_completed_listen,
-              null::text as track_name,
-              null::text as artist_name,
-              null::text as album_name,
-              null::text as spotify_track_uri,
-              null::text as episode_name,
-              null::text as episode_show_name,
-              null::text as spotify_episode_uri,
-              c.audiobook_title,
+              c.spotify_track_uri,
+              c.spotify_episode_uri,
               c.audiobook_uri,
-              c.chapter_uri as audiobook_chapter_uri, null::text as audiobook_chapter_title,
-              null::text as platform, null::text as conn_country,
-              null::text as reason_start, 'trackdone'::text as reason_end,
-              null::boolean as shuffle, null::boolean as skipped, null::boolean as "offline",
-              null::boolean as incognito_mode
+              c.audiobook_title
           from (values
-              ('c1', timestamptz '2026-05-01 10:00:00+00', 3600000, 'spotify:show:b1', 'old title',
-                  'spotify:episode:ch1'),
-              ('c2', timestamptz '2026-05-02 10:00:00+00', 1800000, 'spotify:show:b1', 'new title',
-                  'spotify:episode:ch2'),
-              ('d1', timestamptz '2026-05-03 10:00:00+00', 1800000, 'spotify:show:b2', 'other title',
-                  'spotify:episode:ch3')
-          ) as c (listen_id, start_ts, ms_played, audiobook_uri, audiobook_title, chapter_uri)
+              ('c1', timestamptz '2026-05-01 10:00:00+00', null::text, null::text, 'spotify:show:b1', 'old title'),
+              ('c2', timestamptz '2026-05-02 10:00:00+00', null::text, null::text, 'spotify:show:b1', 'new title'),
+              ('d1', timestamptz '2026-05-03 10:00:00+00', null::text, null::text, 'spotify:show:b2', 'other title'),
+              ('m1', timestamptz '2026-05-04 10:00:00+00', 'spotify:track:t1', null::text, 'spotify:show:b3',
+                  'music wins'),
+              ('p1', timestamptz '2026-05-05 10:00:00+00', null::text, 'spotify:episode:e1', 'spotify:show:b4',
+                  'podcast wins')
+          ) as c (listen_id, start_ts, spotify_track_uri, spotify_episode_uri, audiobook_uri, audiobook_title)
     expect:
       format: sql
       rows: |
         select * from (values
-            ('spotify:show:b1', 'new title', timestamptz '2026-05-01 10:00:00+00',
-                timestamptz '2026-05-02 10:00:00+00', 2, (5400000::bigint / 3600000.0)),
-            ('spotify:show:b2', 'other title', timestamptz '2026-05-03 10:00:00+00',
-                timestamptz '2026-05-03 10:00:00+00', 1, (1800000::bigint / 3600000.0))
-        ) as e (audiobook_uri, audiobook_title, first_listened_at, last_listened_at, listens, hours_listened)
+            ('spotify:show:b1', 'new title'),
+            ('spotify:show:b2', 'other title')
+        ) as e (audiobook_uri, audiobook_title)

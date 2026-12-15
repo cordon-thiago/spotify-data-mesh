@@ -2,19 +2,23 @@ apiVersion: v3.1.0
 kind: DataContract
 id: listened_tracks
 name: listened_tracks
-version: 1.0.0
+version: 2.0.0
 status: active
 domain: listening
 description:
   purpose: >-
-    Curated dimension with one row per track listened to, with its listening totals. Built by dbt from
-    the listens product.
+    Curated dimension with one row per track listened to: the key and the descriptive values, no
+    listening measure. Built by dbt from the clean intermediate layer of the listens product.
   limitations: >-
     Descriptive values come from the most recent listen of the item (largest start time, ties by largest
-    listen id), so an item that was renamed appears once. Only music has an artist: podcasts and
-    audiobooks never count as artists. The listens column counts every listen, completed or not.
+    listen id), so an item that was renamed appears once, and its listens show the latest name. Only
+    music has an artist: podcasts and audiobooks never count as artists. Listens, hours listened and
+    first and last listen are not stored here: compute them from listens when asked (listens is
+    count(*), completed or not; hours listened is sum(ms_played) / 3600000.0; first and last listen are
+    min and max of start_ts).
   usage: >-
-    Source: listens (marts.fct_listens). Read by the agent role. Join to listens on the key.
+    Source: listens (marts.fct_listens, same upstream rules). Read by the agent role. Join listens to
+    this table on spotify_track_uri (unique here, so the join does not duplicate listens) to get names.
 customProperties:
   - property: upstream
     value: listens
@@ -60,31 +64,3 @@ schema:
         classification: internal
         description: >-
           Album of the track in its most recent listen. Null when the export has none.
-      - name: first_listened_at
-        logicalType: timestamp
-        physicalType: timestamp with time zone
-        required: false
-        classification: internal
-        description: >-
-          Start instant (UTC) of the earliest listen of the item.
-      - name: last_listened_at
-        logicalType: timestamp
-        physicalType: timestamp with time zone
-        required: false
-        classification: internal
-        description: >-
-          Start instant (UTC) of the latest listen of the item.
-      - name: listens
-        logicalType: integer
-        physicalType: bigint
-        required: false
-        classification: internal
-        description: >-
-          Number of listens of the item. Every listen counts, completed or not.
-      - name: hours_listened
-        logicalType: number
-        physicalType: numeric
-        required: false
-        classification: internal
-        description: >-
-          Sum of ms_played of the item divided by 3,600,000.

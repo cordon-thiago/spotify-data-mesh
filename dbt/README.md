@@ -8,10 +8,14 @@ The dbt v2 project (Phase 3). It runs with the experimental Postgres adapter, se
 raw.spotify_streams  (restricted: ip_addr)
   -> staging.stg_spotify__streams        view   typed copy of raw, plus end_ts and start_ts; nothing removed
   -> staging.int_streams_deduplicated    view   no ip_addr, no duplicates, no private sessions
-  -> marts.fct_listens                   table  one row per listen, local time, content type, completion
+  -> marts.fct_listens                   table  fact: one row per listen, local time, content type, completion, the three URIs as keys, no names
+  -> marts.dim_listened_tracks           table  one row per track: key, track, artist, album (latest values)
+  -> marts.dim_listened_episodes         table  one row per episode: key, episode, show
+  -> marts.dim_listened_audiobooks       table  one row per audiobook: key, title
 ```
 
-- The intermediate layer lives in the `staging` schema (no new schema, no new grant). The `agent` role has no grant on `staging`, so only `marts.fct_listens` is readable by the agent.
+- Star schema (ADR 0005): names live only in the dimensions, so a question about artists joins `fct_listens` to a dimension on its URI. The dimensions hold no measure: listens, hours listened and first or last listen are computed from `fct_listens` when asked (`count(*)`, `sum(ms_played) / 3600000.0`, `min` and `max` of `start_ts`).
+- The intermediate layer lives in the `staging` schema (no new schema, no new grant). The `agent` role has no grant on `staging`, so only the `marts` tables are readable by the agent.
 - `int_streams_deduplicated` is the only door from restricted data to the marts: it leaves out `ip_addr`.
 - Model files and their YAML (descriptions, tests) sit side by side: one `_<folder>__models.yml` per folder.
 

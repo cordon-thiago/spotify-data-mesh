@@ -94,7 +94,7 @@ flowchart LR
 | Raw | `raw` | One row per export record, unchanged, plus `source_file` and `loaded_at`. | Table, replaced on each load | Implemented |
 | Staging | `staging` | Rename and cast. Start time is `ts - ms_played`. `offline_timestamp` stays a number. Keeps `ip_addr` (the `agent` role has no grant on this schema). | View | Implemented, Phase 3 |
 | Intermediate | `staging` (views named `int_*`) | Drops `ip_addr`, removes duplicates (the owner's identity rule), excludes incognito rows. It lives in `staging` so that no schema or grant had to change and the `agent` role cannot read it. | View | Implemented, Phase 3 |
-| Marts | `marts` | `fct_listens` (`local_date`, `hour_of_day`, `day_of_week` in Europe/Lisbon, `content_type`, `is_completed_listen`) and three dimensions built from it, one per content type: `dim_listened_tracks` (key `spotify_track_uri`), `dim_listened_episodes` (`spotify_episode_uri`) and `dim_listened_audiobooks` (`audiobook_uri`). | Table | Implemented, Phases 3 and 4 |
+| Marts | `marts` | `fct_listens` (`local_date`, `hour_of_day`, `day_of_week` in Europe/Lisbon, `content_type`, `is_completed_listen`, the three URIs as keys, no names) and three dimensions with names only and no measures, built from the intermediate layer, one per content type: `dim_listened_tracks` (key `spotify_track_uri`), `dim_listened_episodes` (`spotify_episode_uri`) and `dim_listened_audiobooks` (`audiobook_uri`). | Table | Implemented, Phases 3 and 4 |
 | Semantic | `semantic` | Metrics: `hours_listened`, `completed_listens`, `skip_rate`, `distinct_artists`, `listens`. | n/a | Schema created (Phase 2), objects in Phase 7 |
 
 Model naming follows dbt conventions: `stg_<source>__<entity>`, `fct_`, `dim_`, one `_<folder>__models.yml` per folder. The planned folder layout is in the implementation plan.
@@ -114,17 +114,16 @@ erDiagram
         text content_type
         int ms_played
         boolean is_completed_listen
-        text spotify_track_uri
+        text spotify_track_uri FK
+        text spotify_episode_uri FK
+        text audiobook_uri FK
+        text audiobook_chapter_uri
     }
     dim_listened_tracks {
         text spotify_track_uri PK
         text track_name
         text artist_name
         text album_name
-        timestamptz first_listened_at
-        timestamptz last_listened_at
-        bigint listens
-        numeric hours_listened
     }
     dim_listened_episodes {
         text spotify_episode_uri PK
@@ -137,7 +136,7 @@ erDiagram
     }
 ```
 
-The column lists of `fct_listens` are illustrative. The episode and audiobook dimensions carry the same four listening columns as the tracks dimension (`first_listened_at`, `last_listened_at`, `listens`, `hours_listened`).
+The column list of `fct_listens` is illustrative. The model is a star schema ([ADR 0005](../adr/0005-star-schema-marts.md)): the fact holds the three URIs as keys and no name, so a name needs a join to the dimension of the listen's `content_type`. The dimensions hold no listening measure. Listens, hours listened and first or last listen are computed from `fct_listens` when asked: `count(*)`, `sum(ms_played) / 3600000.0`, `min(start_ts)` and `max(start_ts)`.
 
 ## Data products and contracts
 
