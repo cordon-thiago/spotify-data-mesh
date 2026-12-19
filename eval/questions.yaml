@@ -45,7 +45,7 @@ questions:
   - id: q05
     category: nulls
     difficulty: medium
-    text: What share of my listens were skipped?
+    text: What share of my listens were made offline?
     expected: {kind: query}
     expected_sql: expected/q05.sql
 
