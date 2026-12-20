@@ -99,3 +99,38 @@ OpenRouter and the upstream provider receive the questions, the catalog and up t
 ## Baseline
 
 Recorded on branch 007-eval-baseline-config-a before any Phase 5 code (T001): container healthy; `raw.spotify_streams` holds 2000 rows from the two sample files; `make dbt-build` 41 of 41 green; `make test` 206 passed; `make pr-check` green in 23 s.
+
+## Requirement coverage
+
+Checked on 2026-12-20 against the merged tree. Tests are in `tests/`; "run" means the real run of configuration A on the synthetic sample (`eval/reports/config-A.md`, run `20261220T110112Z`).
+
+| Requirement | Proof |
+| --- | --- |
+| FR-001 | `eval/questions.yaml` (18 questions, ids q01 to q18, category, text, `expected_sql`); `test_valid_set_has_no_problems`, `test_fewer_than_the_minimum_is_a_problem`, `test_more_than_the_minimum_is_valid`, `test_duplicate_id`, `test_malformed_id`, `test_missing_field` |
+| FR-002 | `eval/expected/q01.sql` to `q17.sql` (reviewed SQL, no model output); the report prints the expected rows next to the agent's |
+| FR-003 | categories timezone, podcasts, nulls, completed_listens, distinct_counts and out_of_scope in `eval/questions.yaml`; `test_warning_when_no_trap_category`; refusals q11, q12, q18; `test_no_refusal_question` |
+| FR-004 | the owner wrote and reviewed the expected SQL; the assistant drafted the first question texts and, at the owner's request, wrote or rewrote questions and SQL on 2026-12-19 and 2026-12-20 (q13 to q18 and the hardening), each reviewed by the owner |
+| FR-005, SC-003 | `test_one_change_names_exactly_that_question`, `test_freeze_refuses_overwrite`, `test_difficulty_is_not_hashed`, `test_modified_question_stops_before_any_model_call`, `test_missing_lock_stops`; in the run, every edit of a question or its SQL stopped `make eval-validate` with exit 3 and the changed ids (for example `MODIFIED: q04, q13, q14, q15, q16, q17, q18`) |
+| FR-006 | `make eval-validate`: `valid: 18 questions (15 query, 3 refusal)`; `test_expected_sql_runs_as_dbt`, `test_expected_sql_syntax_error_names_question_only`, `test_missing_sql_file`, `test_query_without_expected_sql` |
+| FR-007 | `make eval CONFIG=A`; `test_full_run_writes_report_and_audit`, `test_markdown_sections_in_fixed_order`, `test_two_reports_differ_only_in_the_run_line`; two runs on the same set gave the same fingerprint and structure |
+| FR-008 | `test_model_input_has_instructions_catalog_question_and_no_documentation`, `test_catalog_lists_marts_and_hides_raw_and_staging`, `test_connect_agent_cannot_choose_a_role` |
+| FR-009 | `test_row_limit_and_truncation`; the report marks `truncated` per query |
+| FR-010, SC-005 | `test_audit_line_has_no_row_value`; `test_full_run_writes_report_and_audit` counts one question-end line per question |
+| FR-011 | `agent/audit/*.jsonl` in `.gitignore` (checked with `git check-ignore`); `test_repo_hygiene.py` |
+| FR-012 | report sections and per-question fields: `test_query_marks_and_verdict_lines`, `test_summary_counts`, `test_json_twin_has_same_counts` |
+| FR-013, SC-007 | `test_sample_guard_on_the_same_connection`, `test_run_with_foreign_source_file_exits_4_without_model_call`; a deliberate attempt on 2026-12-19 on the database that still held the real export stopped with exit 4 and named only file names and row counts, and no model call was made |
+| FR-014 | `test_header_and_limitations_content`; the report header has the model, settings, date, fingerprint, comparison rules and the single-user limitation |
+| FR-015 | `test_raw_and_staging_are_refused_by_the_database`, `test_writes_are_refused_and_change_nothing`, `test_refusal_does_not_abort_the_next_query`, `test_database_refusal_is_counted_and_passed_back_without_values` |
+| FR-016 | `test_missing_credential_exits_2_without_report`, `test_preflight_failure_exits_2_without_report`, `test_preflight_failures_are_one_line_without_the_key` |
+| FR-017 | `test_verdict_table`, `test_reason_names_column_and_holds_no_value`; q11 and q18 got `refused`, q12 got `wrong` because the agent returned 0 |
+| FR-018 | `.gitignore` for `.env` and the audit log; gitleaks and `test_repo_hygiene.py` in `make pr-check` and CI; `test_no_key_shaped_text`; the reports hold sample values only |
+| FR-019 | `eval/reports/config-A-analysis.md` (T034) |
+| FR-020 | `git diff origin/main -- sql/roles.sql` is empty; `tests/test_roles_db.py` unchanged and green |
+| FR-021 | `README.md` (Eval section), `eval/README.md`, `docs/reference/architecture.md` (T036), `.claude/plans/implementation-plan.md` Phase 5 checkpoint (T037) |
+| SC-001 | the run of 18 questions took 106 s in total (at most 9.5 s for one question), well under 10 minutes |
+| SC-002 | `test_two_reports_differ_only_in_the_run_line`; two consecutive runs on the same set had the same fingerprint (`a7631a64…`) and structure, with different query counts (30, then 26) |
+| SC-004 | `make eval-validate` ran the 15 expected SQL files on the sample without error; q11, q12 and q18 expect a refusal |
+| SC-006 | the per-category table of the report; `eval/reports/config-A-analysis.md` covers the one non-correct question (q12). The automated coverage test (T035) was removed from scope by the owner, so this is checked by reading the analysis against `config-A.json` |
+| SC-008 | `make pr-check` result recorded in T040; no `.env`, no `audit.jsonl`, no file under `data/` tracked (see T040) |
+
+Gaps found: none. One requirement text still says 12 questions (SC-001, SC-004); the set has 18 since the hardening, and the minimum is 12.

@@ -273,7 +273,7 @@ flowchart TD
 
 | Aspect | Detail |
 | --- | --- |
-| Questions | 12 in Phase 5, about 25 in Phase 6, 40 or more in Phase 8. |
+| Questions | 18 in Phase 5 (at least 12 required), about 25 in Phase 6, 40 or more in Phase 8. |
 | Measures | Numeric accuracy, definition adherence, correct refusal, tokens, latency. |
 | Limitation | One user's data only. The final report must say so. |
 
