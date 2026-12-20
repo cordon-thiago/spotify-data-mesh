@@ -129,7 +129,7 @@ description: "Task list for Initial Eval and Baseline Agent, configuration A (Ph
 **Independent Test**: `eval/reports/config-A-analysis.md` lists every question that is not correct with a cause, grouped by category.
 
 - [ ] T034 [US4] ✍️ OWNER: write `eval/reports/config-A-analysis.md`: for every question whose verdict is not correct or refused, one line with the cause, grouped by category (timezone, podcasts and audiobooks, nulls, completed listens, distinct counts, out of scope), and for each, the hypothesis of what a contract (Phase 6) or a semantic layer (Phase 7) would add, written as a hypothesis, not a result (FR-019, US4). The assistant may only check that every non-correct entry of the report appears in the analysis
-- [ ] T035 [US4] Add `tests/test_eval_analysis.py::test_analysis_covers_every_failure`, added only after T034 so it never skips (pr-check fails on a skipped test): read `eval/reports/config-A.json`, take every question id with a verdict other than correct or refused, and assert each id appears in `eval/reports/config-A-analysis.md` (SC-006)
+- [-] T035 [US4] REMOVED FROM SCOPE (owner decision, 2026-12-20): no automated test of the analysis. Coverage of SC-006 is checked by reading the analysis against `eval/reports/config-A.json`. Original task: ~~T035 [US4] Add `tests/test_eval_analysis.py::test_analysis_covers_every_failure`, added only after T034 so it never skips (pr-check fails on a skipped test): read `eval/reports/config-A.json`, take every question id with a verdict other than correct or refused, and assert each id appears in `eval/reports/config-A-analysis.md` (SC-006)~~
 
 **Checkpoint**: failures understood and traceable to report entries.
 
