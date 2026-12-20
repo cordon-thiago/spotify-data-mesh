@@ -1,6 +1,6 @@
 # ADR 0004: LLM access for the eval: OpenRouter on synthetic data
 
-- **Status**: Accepted (provider chosen by the owner; the model id is still to be confirmed in `EVAL_MODEL`)
+- **Status**: Accepted (provider and model chosen by the owner)
 - **Date**: 2026-12-11
 - **Deciders**: Project owner
 
@@ -10,7 +10,7 @@ Configuration A (Phase 5), and later B and C, need a language model. The constit
 
 ## Decision
 
-Use OpenRouter through its OpenAI-compatible API (the `openai` Python SDK with the OpenRouter base URL), tool use with two tools (`run_sql`, `final_answer`). The model is the setting `EVAL_MODEL` (an OpenRouter slug, no default in code), `temperature` 0, and fallback to other upstream providers is switched off. Only the synthetic sample is ever used for eval runs; the runner refuses to start on any other data. The key is read from `OPENROUTER_API_KEY` in `.env` (ignored by git). The model id, the upstream provider that answered, the SDK version and the settings are written in every report. The call sits behind a `ModelClient` protocol, so the provider can be replaced in one file.
+Use OpenRouter through its OpenAI-compatible API (the `openai` Python SDK with the OpenRouter base URL), tool use with two tools (`run_sql`, `final_answer`). The model is the setting `EVAL_MODEL` (an OpenRouter slug, no default in code). The owner chose `anthropic/claude-sonnet-5.5` for the Phase 5 baseline and keeps the same model for configurations A, B and C, so a difference between them comes from the documentation and not from the model. The settings are `temperature` 0, and fallback to other upstream providers is switched off. Only the synthetic sample is ever used for eval runs; the runner refuses to start on any other data. The key is read from `OPENROUTER_API_KEY` in `.env` (ignored by git). The model id, the upstream provider that answered, the SDK version and the settings are written in every report. The call sits behind a `ModelClient` protocol, so the provider can be replaced in one file.
 
 ## Alternatives considered
 
