@@ -28,11 +28,26 @@ def _counts(items):
     return c
 
 
+def _effort(items):
+    """Queries per question: a metric to compare configurations (fewer queries, same verdicts = less exploring)."""
+    n = [len(r["queries"]) for r in items]
+    return {
+        "queries_total": sum(n),
+        "queries_mean": round(sum(n) / len(n), 2) if n else 0,
+        "queries_max": max(n, default=0),
+        "questions": len(n),
+    }
+
+
 def summarise(results):
     by_category = {}
     for r in results:
         by_category.setdefault(r["category"], []).append(r)
-    return {"overall": _counts(results), "by_category": {k: _counts(v) for k, v in by_category.items()}}
+    return {
+        "overall": _counts(results),
+        "by_category": {k: _counts(v) for k, v in by_category.items()},
+        "effort": {"overall": _effort(results), "by_category": {k: _effort(v) for k, v in by_category.items()}},
+    }
 
 
 def _rows_text(rows):
@@ -53,6 +68,16 @@ def _table(title, counts_by_name):
         lines.append(
             f"| {name} | {c['correct']} | {c['refused']} | {c['wrong']} | {c['error']} | {c['pass']} | {c['total']} |"
         )
+    return lines
+
+
+def _effort_table(title, effort_by_name):
+    lines = [
+        f"| {title} | queries total | queries per question (mean) | queries max | questions |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name, e in effort_by_name.items():
+        lines.append(f"| {name} | {e['queries_total']} | {e['queries_mean']} | {e['queries_max']} | {e['questions']} |")
     return lines
 
 
@@ -82,7 +107,9 @@ def render_markdown(results, header):
     ]
     s = summarise(results)
     out += _table("all questions", {"all": s["overall"]}) + [""]
-    out += _table("category", s["by_category"]) + ["", "## Questions", ""]
+    out += _table("category", s["by_category"]) + [""]
+    out += ["## Effort", ""] + _effort_table("all questions", {"all": s["effort"]["overall"]}) + [""]
+    out += _effort_table("category", s["effort"]["by_category"]) + ["", "## Questions", ""]
     for r in results:
         out += [
             f"### {r['id']} ({r['category']}): {r['text']}",

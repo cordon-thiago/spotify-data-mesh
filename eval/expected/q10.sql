@@ -23,11 +23,15 @@ with dates as (
 		island_key,
 		count(1) qt_days,
 		min(local_date) min_local_date,
-		max(local_date) min_local_date
+		max(local_date) max_local_date
 	from island_keys
 	group by island_key
 	order by 2 desc, min(local_date)
 	limit 1
 )
 
-select qt_days from final_result;
+select 
+	qt_days,
+	min_local_date,
+	max_local_date
+from final_result;

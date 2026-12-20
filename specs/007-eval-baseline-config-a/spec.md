@@ -103,12 +103,12 @@ After the run, the owner reads the report and writes a short analysis of where c
 
 ### Functional Requirements
 
-- **FR-001**: The project MUST provide a frozen set of exactly 12 eval questions, each with a unique identifier, a category, the question text and a link to its expected SQL.
+- **FR-001**: The project MUST provide a frozen set of at least 12 eval questions (18 after the Phase 5 hardening), each with a unique identifier, a category, the question text and a link to its expected SQL.
 - **FR-002**: Each expected answer MUST come from a reviewed SQL query stored with the eval, never from model output (Principle IV).
 - **FR-003**: The set MUST include, across its categories, the known traps: local time zone and hour, podcasts and audiobooks versus music, nullable booleans, the completed-listen rule, distinct counts, and at least one question the data cannot or must not answer.
 - **FR-004**: The questions and expected SQL MUST be written by the owner; the assistant MUST NOT write or edit their content unless the owner asks (Principle VI).
 - **FR-005**: The project MUST detect that a frozen question, category or expected SQL changed after the freeze, and the next run MUST say which questions changed. By default the run stops before any agent call; a run the owner explicitly allows MUST state the change in its report header.
-- **FR-006**: The project MUST validate the set before any agent call: 12 questions, unique identifiers, every expected SQL present and running without error on the sample database.
+- **FR-006**: The project MUST validate the set before any agent call: at least 12 questions, unique identifiers, every expected SQL present and running without error on the sample database.
 - **FR-007**: One command MUST run configuration A over all frozen questions and write a report; the same command on the same database and frozen set MUST regenerate a report of the same structure.
 - **FR-008**: The agent of configuration A MUST connect only as the `agent` role and MUST receive no contract, field description, classification, business rule or semantic layer; its only knowledge of the data is the database catalog (names and types) and the base instructions.
 - **FR-009**: Every query of the agent MUST be limited to a maximum number of rows, and a truncated result MUST be flagged in the log and the report.

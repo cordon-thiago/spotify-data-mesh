@@ -6,7 +6,7 @@ No database object is created. These are the files and records of the eval; thei
 
 | Field | Required | Rule |
 | --- | --- | --- |
-| `id` | yes | `qNN`, unique, exactly 12 in the set |
+| `id` | yes | `qNN`, unique, at least 12 in the set (18 today) |
 | `category` | yes | one of: `basics`, `nulls`, `podcasts`, `distinct_counts`, `metrics`, `completed_listens`, `timezone`, `complex_query`, `out_of_scope` (the owner may add a name; the report groups by whatever appears) |
 | `difficulty` | no | `easy`, `medium`, `hard`, `unanswerable`; informational |
 | `text` | yes | the question exactly as the agent receives it; no relative dates |

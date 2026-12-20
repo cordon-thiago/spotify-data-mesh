@@ -1,3 +1,4 @@
+-- The skipped flag is null for some listens (unknown): they stay in the denominator.
 select
-	(count(case when fl.offline = true then 1 end)::DECIMAL(10,2) / count(1)::DECIMAL(10,2)) * 100 as offline_rate 
+	round(100.0 * count(case when fl.skipped = true then 1 end) / count(1), 2) as skipped_rate
 from marts.fct_listens fl;

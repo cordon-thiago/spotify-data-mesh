@@ -72,10 +72,23 @@ def test_summary_counts():
     assert sum(c["pass"] for c in s["by_category"].values()) == 6
 
 
+def test_effort_counts_queries_per_question():
+    results = make_results()
+    n = [len(r["queries"]) for r in results]
+    e = summarise(results)["effort"]
+    assert e["overall"] == {
+        "queries_total": sum(n),
+        "queries_mean": round(sum(n) / len(n), 2),
+        "queries_max": max(n),
+        "questions": len(n),
+    }
+    assert sum(c["queries_total"] for c in e["by_category"].values()) == sum(n)
+
+
 def test_markdown_sections_in_fixed_order(tmp_path):
     md, _ = write_report(make_results(), make_header(), tmp_path)
     text = md.read_text()
-    positions = [text.index(f"## {s}") for s in ("Header", "Limitations", "Summary", "Questions")]
+    positions = [text.index(f"## {s}") for s in ("Header", "Limitations", "Summary", "Effort", "Questions")]
     assert positions == sorted(positions)
 
 

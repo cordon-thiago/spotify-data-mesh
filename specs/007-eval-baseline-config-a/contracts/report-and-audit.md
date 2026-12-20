@@ -7,7 +7,8 @@ Fixed section order, so two runs differ only in values:
 1. **Header**: configuration, run id and date, model id, SDK version, settings (`max_tokens`, sampling defaults), row limit, query and time limits, data used (source files and row counts), frozen-set state and fingerprint, the comparison rules of research R5.
 2. **Limitations**: single user's history, so results do not generalise; answers checked against reviewed SQL, never against model output; one run per question, so run-to-run variation is not measured; synthetic sample data.
 3. **Summary**: a table of verdict counts (correct, refused, wrong, error, pass total) and a table per category with the same columns.
-4. **Questions**: one block per question in file order: id, category, text, expected kind; each generated query with row count, `truncated` and `refused` marks; agent answer (rows) and agent explanation; expected answer (rows, or "refusal: reason"); verdict and rule.
+4. **Effort**: queries per question, overall and per category (total, mean, max). It is a comparison metric between configurations: the same verdicts with fewer queries mean less exploring. The query limit stays at 8 so runs remain comparable.
+5. **Questions**: one block per question in file order: id, category, text, expected kind; each generated query with row count, `truncated` and `refused` marks; agent answer (rows) and agent explanation; expected answer (rows, or "refusal: reason"); verdict and rule.
 
 `eval/reports/config-A.json` holds the same data for machines (used by the tests to check structure and by Phase 6 to compute deltas). No credential, no audit-log line and no real value appears in either file; the answers hold sample values only, which is why the sample guard runs first.
 

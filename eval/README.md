@@ -4,7 +4,7 @@ The evaluation harness (Phases 5 to 8).
 
 | Path | What it is |
 | --- | --- |
-| `questions.yaml` | the 12 questions, written and reviewed by the owner |
+| `questions.yaml` | the 18 questions (at least 12 required), written and reviewed by the owner |
 | `expected/qNN.sql` | the reviewed SQL that produces each expected answer (none for refusal questions) |
 | `frozen.lock.json` | the freeze: a hash per question and one fingerprint, written by `make eval-freeze`, committed |
 | `run.py` | the command (`--validate`, `--freeze`, `--config A`) |

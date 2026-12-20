@@ -17,8 +17,8 @@ LOCK_FILE = "frozen.lock.json"
 EXPECTED_DIR = "expected"
 
 # Constraints of the set (quoted from the contract):
-#   "exactly 12 questions", "id unique", "`expected.kind` is `query` or `refusal`"
-QUESTION_COUNT = 12
+#   "at least 12 questions", "id unique", "`expected.kind` is `query` or `refusal`"
+MIN_QUESTIONS = 12
 KINDS = ("query", "refusal")
 ID_PATTERN = re.compile(r"^q\d{2}$")
 RELATIVE_DATES = [
@@ -63,8 +63,8 @@ def _expected_path(question, eval_dir):
 def validate(questions, eval_dir):
     """Return a list of (question id, problem). Empty means valid."""
     problems = []
-    if len(questions) != QUESTION_COUNT:
-        problems.append(("set", f"expected exactly {QUESTION_COUNT} questions, found {len(questions)}"))
+    if len(questions) < MIN_QUESTIONS:
+        problems.append(("set", f"expected at least {MIN_QUESTIONS} questions, found {len(questions)}"))
     seen = set()
     for q in questions:
         qid = q.get("id")

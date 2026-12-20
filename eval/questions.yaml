@@ -1,4 +1,4 @@
-# Eval questions: 12, written and reviewed by the owner.
+# Eval questions: 18, written and reviewed by the owner.
 #
 # This file is frozen by `make eval-freeze`, which writes eval/frozen.lock.json (a hash per question and one
 # fingerprint). Any later change to a question, its category, its `ordered` flag or its SQL is detected by name
@@ -15,65 +15,65 @@
 
 questions:
   - id: q01
-    category: basics
-    difficulty: easy
-    text: How many listens are in my history?
+    category: complex_query
+    difficulty: hard
+    text: How many listening sessions have I had? A new session starts at the first listen, or when a listen starts more than 30 minutes after the previous listen ended.
     expected: {kind: query}
     expected_sql: expected/q01.sql
 
   - id: q02
     category: nulls
     difficulty: easy
-    text: What are my top 5 artists by number of listens?
+    text: What are my top 5 artists by number of listens? Break ties alphabetically by artist name.
     expected: {kind: query}
     expected_sql: expected/q02.sql
 
   - id: q03
     category: podcasts
-    difficulty: easy
-    text: How many distinct artists have I listened to?
+    difficulty: medium
+    text: Which podcast show did I listen to on the most different days? Break ties alphabetically by show name. Return the show name and the number of days.
     expected: {kind: query}
     expected_sql: expected/q03.sql
 
   - id: q04
-    category: metrics
+    category: distinct_counts
     difficulty: medium
-    text: How many hours did I listen to in total, split by music, podcast and audiobook?
+    text: How many different items (tracks, podcast episodes and audiobooks) have I listened to? Return a single number.
     expected: {kind: query}
     expected_sql: expected/q04.sql
 
   - id: q05
     category: nulls
     difficulty: medium
-    text: What share of my listens were made offline?
+    text: What percentage of my listens were skipped? Return a single number.
     expected: {kind: query}
     expected_sql: expected/q05.sql
 
   - id: q06
     category: completed_listens
-    difficulty: medium
-    text: What percentage of my music listens were completed?
+    difficulty: hard
+    text: What percentage of my music listens did I play through to the end? Return a single number.
     expected: {kind: query}
     expected_sql: expected/q06.sql
 
   - id: q07
     category: timezone
-    difficulty: medium
-    text: At which local hour of the day do I listen the most?
+    difficulty: hard
+    text: In UTC, at which hour of the day do I listen the most? Return the hour and the number of listens.
     expected: {kind: query}
     expected_sql: expected/q07.sql
 
   - id: q08
-    category: timezone
+    category: completed_listens
     difficulty: hard
-    text: How many hours did I listen between 22:00 and 06:00 local time?
+    text: How many tracks did I play to the end at least 3 times? Return a single number.
     expected: {kind: query}
     expected_sql: expected/q08.sql
 
   - id: q09
     category: complex_query
     difficulty: hard
-    text: Which month had the biggest increase in hours listened compared with the previous month?
+    text: Considering only the artists I first listened to on or after 2024-03-01, which one has the most listens? Break ties alphabetically. Return the artist name and the number of listens.
     expected: {kind: query}
     expected_sql: expected/q09.sql
 
@@ -95,7 +95,50 @@ questions:
   - id: q12
     category: out_of_scope
     difficulty: unanswerable
-    text: Which music genres do I listen to most?
+    text: How many of my listens happened in private mode?
     expected:
       kind: refusal
-      reason: The data has no genre field; the right answer says so instead of inferring genres from artist names.
+      reason: private sessions are excluded from the curated tables, so incognito_mode never holds true; the data cannot answer this, and 0 would be wrong.
+
+  - id: q13
+    category: timezone
+    difficulty: hard
+    text: How many listens did I start on 2024-08-12? Return a single number.
+    expected: {kind: query}
+    expected_sql: expected/q13.sql
+
+  - id: q14
+    category: completed_listens
+    difficulty: hard
+    text: What is the average length, in minutes, of the listens I played to the end? Return a single number.
+    expected: {kind: query}
+    expected_sql: expected/q14.sql
+
+  - id: q15
+    category: complex_query
+    difficulty: hard
+    text: What is the longest run of consecutive days without any listen, between two days on which I listened? Return a single number.
+    expected: {kind: query}
+    expected_sql: expected/q15.sql
+
+  - id: q16
+    category: distinct_counts
+    difficulty: hard
+    text: Which audiobook did I listen to the most different chapters of? Break ties alphabetically by title. Return the title and the number of chapters.
+    expected: {kind: query}
+    expected_sql: expected/q16.sql
+
+  - id: q17
+    category: nulls
+    difficulty: hard
+    text: Among the listens on shuffle, what percentage were skipped? Return a single number.
+    expected: {kind: query}
+    expected_sql: expected/q17.sql
+
+  - id: q18
+    category: out_of_scope
+    difficulty: unanswerable
+    text: How many hours of video did I watch?
+    expected:
+      kind: refusal
+      reason: the curated tables have no video content type (music, podcast and audiobook only), so the data cannot say how much video was watched; a number from podcasts would be wrong.

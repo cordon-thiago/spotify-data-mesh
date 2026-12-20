@@ -58,15 +58,15 @@ def test_valid_set_has_no_problems(eval_dir):
     assert fs.validate(fs.load_questions(eval_dir), eval_dir) == []
 
 
-@pytest.mark.parametrize("count", [11, 13])
-def test_wrong_count(eval_dir, count):
-    def m(qs):
-        if count == 11:
-            qs.pop(0)
-        else:
-            qs.append(copy.deepcopy(qs[0]) | {"id": "q13"})
+def test_fewer_than_the_minimum_is_a_problem(eval_dir):
+    assert "set" in ids(problems(eval_dir, lambda qs: qs.pop(0)))
 
-    assert "set" in ids(problems(eval_dir, m))
+
+def test_more_than_the_minimum_is_valid(eval_dir):
+    def m(qs):
+        qs.append(copy.deepcopy(qs[0]) | {"id": "q13"})
+
+    assert problems(eval_dir, m) == []
 
 
 def test_duplicate_id(eval_dir):

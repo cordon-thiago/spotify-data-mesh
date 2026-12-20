@@ -1,4 +1,14 @@
-select 
-	sum(fl.ms_played)/3600000 as hours_listened
-from marts.fct_listens fl
-where fl.hour_of_day >= 22 or fl.hour_of_day < 6;
+with completed as (
+	select
+		fl.spotify_track_uri,
+		count(1) as qt_completed
+	from marts.fct_listens fl
+	where fl.is_completed_listen = true
+		and fl.spotify_track_uri is not null
+	group by fl.spotify_track_uri
+)
+
+select
+	count(1) as qt_tracks
+from completed
+where qt_completed >= 3;
