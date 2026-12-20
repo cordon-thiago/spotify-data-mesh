@@ -46,6 +46,9 @@ make psql                # open psql; try: select count(*) from raw.spotify_stre
 | `make libpq-check` | Install the `libpq5` system library when it is missing (asks for `sudo`) |
 | `make dbt-build` | Build and test the dbt project (`DBT_ARGS="--select ..."` to choose) |
 | `make lint-contract` | Validate every data contract in `contracts/` |
+| `make eval-validate` | Check the 12 eval questions and run every expected SQL, no model call |
+| `make eval-freeze` | Freeze the reviewed questions into `eval/frozen.lock.json` |
+| `make eval` | Run the eval for one configuration and write the report (`CONFIG=A`) |
 | `make test` | Run the test suite |
 | `make hooks` | Install the commit-stage checks (a git pre-commit hook) |
 | `make lint` | Run every file check over all tracked files |
@@ -64,6 +67,10 @@ Run dbt as `bin/dbt <args>` (a wrapper around `uv run dbt`): dbt v2 loads the Po
 | Roles, grants, why the agent cannot read `raw` | [sql/README.md](sql/README.md), [contracts/README.md](contracts/README.md) |
 | Pre-commit checks, CI, allowing a false positive | [docs/guides/quality-gates.md](docs/guides/quality-gates.md) |
 | Decisions | [docs/adr/](docs/README.md) |
+
+## Eval
+
+`make eval-validate` checks the 12 questions and runs each expected SQL; `make eval-freeze` locks them; `make eval CONFIG=A` runs the baseline agent and writes `eval/reports/config-A.md`. It needs two more settings in `.env`: `OPENROUTER_API_KEY` and `EVAL_MODEL` (an OpenRouter model slug, see [ADR 0004](docs/adr/0004-llm-provider-for-the-eval.md)). The run refuses to start unless the database holds only the synthetic sample, so the real export is never sent to the model provider. The results come from one person's history and do not generalise to other listeners. See `eval/README.md`.
 
 ## Data handling
 

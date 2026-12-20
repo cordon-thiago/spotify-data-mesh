@@ -23,3 +23,6 @@ dbt/target/
 dbt/dbt_packages/
 # dbt-generated local user id
 dbt/.user.yml
+
+# Local audit log of the baseline agent (one JSON line per query, never committed)
+agent/audit/*.jsonl
