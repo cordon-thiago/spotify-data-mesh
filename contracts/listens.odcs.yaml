@@ -2,7 +2,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: listens
 name: listens
-version: 1.0.0
+version: 2.0.0
 status: active
 domain: listening
 description:
@@ -14,7 +14,11 @@ description:
     listener's choice not to be recorded. Exact duplicates are removed. A completed listen is reason_end
     trackdone with ms_played greater than 30000. Local date, hour and day of week are taken from the
     start instant in Europe/Lisbon, not from the UTC end instant. Content type comes from which
-    descriptor group is filled. ip_addr is not in this product, by construction.
+    descriptor group is filled. ip_addr is not in this product, by construction. This is the fact of a
+    star schema (ADR 0005): it holds the keys of the three dimensions and no name. Measures are computed
+    when asked, never stored: listens is count(*) (completed or not), hours listened is
+    sum(ms_played) / 3600000.0, first and last listen are min and max of start_ts, completed listens are
+    the rows with is_completed_listen true.
   usage: >-
     Source: spotify-streams, through the staging and intermediate layers that drop ip_addr. Consumers:
     listened_tracks, listened_episodes and listened_audiobooks, and the agent role, which reads this
@@ -100,84 +104,38 @@ schema:
         description: >-
           True when reason_end is trackdone and ms_played is greater than 30000 (owner's rule; exactly 30000
           does not count). A null reason_end is not completed. Never null.
-      - name: track_name
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Name of the track. Null unless the listen is music.
-      - name: artist_name
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Artist of the track. Null unless the listen is music: podcasts and audiobooks never count as
-          artists.
-      - name: album_name
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Album of the track. Null unless the listen is music.
       - name: spotify_track_uri
         logicalType: string
         physicalType: text
         required: false
         classification: internal
         description: >-
-          Spotify identifier of the track. Null unless the listen is music.
-      - name: episode_name
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Name of the podcast episode. Null unless the listen is a podcast.
-      - name: episode_show_name
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Name of the podcast show. Null unless the listen is a podcast.
+          Spotify identifier of the track; the key of listened_tracks. Null unless the listen is music.
+          Names (track, artist, album) are only in listened_tracks: join on this column.
       - name: spotify_episode_uri
         logicalType: string
         physicalType: text
         required: false
         classification: internal
         description: >-
-          Spotify identifier of the episode. Null unless the listen is a podcast.
-      - name: audiobook_title
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Title of the audiobook. Null unless the listen is an audiobook.
+          Spotify identifier of the episode; the key of listened_episodes. Null unless the listen is a
+          podcast. Episode and show names are only in listened_episodes: join on this column.
       - name: audiobook_uri
         logicalType: string
         physicalType: text
         required: false
         classification: internal
         description: >-
-          Spotify identifier of the audiobook. Null unless the listen is an audiobook.
+          Spotify identifier of the audiobook; the key of listened_audiobooks. Null unless the listen is an
+          audiobook. The title is only in listened_audiobooks: join on this column.
       - name: audiobook_chapter_uri
         logicalType: string
         physicalType: text
         required: false
         classification: internal
         description: >-
-          Spotify identifier of the audiobook chapter. Null unless the listen is an audiobook.
-      - name: audiobook_chapter_title
-        logicalType: string
-        physicalType: text
-        required: false
-        classification: internal
-        description: >-
-          Title of the audiobook chapter. Null unless the listen is an audiobook.
+          Spotify identifier of the audiobook chapter. Null unless the listen is an audiobook. A chapter is
+          not a dimension: a chapter listen counts for its audiobook.
       - name: platform
         logicalType: string
         physicalType: text

@@ -1,5 +1,6 @@
--- One row per listen: the curated table the agent reads. Built from the intermediate layer only
--- (never from staging or raw), so no restricted column can reach it.
+-- One row per listen: the curated table the agent reads. Fact of a star schema (ADR 0005): the keys of the three
+-- dimensions (the URIs), the measures and the event attributes; every name lives only in its dimension.
+-- Built from the intermediate layer only (never from staging or raw), so no restricted column can reach it.
 -- Local date, hour and day of week come from the START instant in var local_timezone (macros/local_time.sql).
 select
     listen_id,
@@ -16,17 +17,10 @@ select
     end as content_type,
     ms_played,
     {{ is_completed_listen('reason_end', 'ms_played') }} as is_completed_listen,
-    track_name,
-    artist_name,
-    album_name,
     spotify_track_uri,
-    episode_name,
-    episode_show_name,
     spotify_episode_uri,
-    audiobook_title,
     audiobook_uri,
     audiobook_chapter_uri,
-    audiobook_chapter_title,
     platform,
     conn_country,
     reason_start,
