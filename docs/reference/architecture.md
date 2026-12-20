@@ -37,10 +37,10 @@ flowchart LR
         ingest[ingest/<br/>inspect + load]
         db[(Postgres 16<br/>Docker, loopback only)]
         dbt[dbt v2<br/>experimental Postgres adapter]
-        agent[Agent A / B / C]:::planned
-        eval[eval/ harness]:::planned
+        agent[Agent A / B / C<br/>A implemented]
+        eval[eval/ harness<br/>implemented]
     end
-    llm[LLM provider<br/>local or API, undecided]:::planned
+    llm[LLM provider<br/>OpenRouter, ADR 0004]:::planned
 
     user -->|requests export| export
     export --> ingest
@@ -186,7 +186,7 @@ flowchart LR
 | Control | Detail | Status |
 | --- | --- | --- |
 | Roles | `owner` (sees raw), `dbt` (builds), `agent` (reads curated and semantic schemas only). Grants in `sql/roles.sql`, applied with `make roles`. The agent has no grant on `raw` or `staging`. | Implemented, Phase 2 |
-| Row limit and audit log | Every agent query is limited and logged locally (question, generated query, row count). | Planned |
+| Row limit and audit log | Every agent query goes through `agent/gateway.py`: read-only transaction, 15 s timeout, at most 100 rows, one line in the local `agent/audit/audit.jsonl` (question, generated query, row count, no row value; ignored by git). | Implemented, Phase 5 |
 | Privacy CI | `tests/test_privacy_marts.py` fails if a restricted name reaches any schema past the staging source, or if a mart column or table is missing from the contracts. | Implemented, Phase 4 |
 | Incognito policy | Rows with `incognito_mode = true` are excluded from curated products by default. | Implemented, Phase 3 |
 | Git hygiene | `data/` and `.env` are git-ignored. `tests/test_repo_hygiene.py` fails if a tracked or untracked text file contains an IP address outside the documentation ranges. | Implemented |
@@ -286,7 +286,7 @@ flowchart TD
 | Incognito rows | Decided: excluded from curated (ADR 0003) | Phase 3 |
 | Audiobook as a third `content_type` | Decided: third value `audiobook` (ADR 0003; constitution 1.0.3) | Phase 3 |
 | MetricFlow or Cube | MetricFlow first | Phase 7 |
-| Local or API LLM | Open | Phase 6 |
+| Local or API LLM | OpenRouter through the `openai` SDK; the model is the setting `EVAL_MODEL` (ADR 0004) | Phase 5 |
 
 ## Repository map
 
@@ -301,8 +301,8 @@ spotify-data-mesh/
   specs/            Spec Kit artifacts per phase (001 to 006)
   contracts/        five ODCS contracts: spotify_streams, listens, listened_tracks, listened_episodes, listened_audiobooks
   dbt/              models (staging, intermediate, marts), macros, tests
-  agent/            empty until Phase 5
-  eval/             empty until Phase 5
+  agent/            configuration A: gateway, catalog, loop, model client (Phase 5)
+  eval/             questions, expected SQL, freeze lock, runner, answers, report (Phase 5)
   .claude/plans/    implementation plan and business rules
   .specify/         Spec Kit scaffolding and the project constitution
 ```

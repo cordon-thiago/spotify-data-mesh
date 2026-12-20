@@ -5,6 +5,7 @@ description = "Local data mesh over a personal Spotify export"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "dbt-oss==2.0.8",
+    "openai==3.68.0",
     "psycopg[binary]==3.3.6",
 ]
 
