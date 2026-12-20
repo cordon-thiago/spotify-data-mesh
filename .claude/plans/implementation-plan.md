@@ -121,11 +121,11 @@ Resolved when the phase that needs them starts.
 - Checkpoint (done 2026-12-10, sample database): `dbt build` green (6 models, 30 tests, 5 unit tests); dimension rows tracks 480, episodes 275, audiobooks 10, each equal to the distinct keys of its type in `fct_listens` and summing to its listens (1,547, 288, 101); five contracts lint clean and match their tables. Red proof: `ip_addr` added to `fct_listens` made the privacy test fail with `marts.fct_listens.ip_addr` (rules P1 and P2), reverted and green; in CI a scratch mart with `ip_addr` turned the `checks` status red (pull request closed, not merged). `make pr-check` green: 206 tests, 0 skipped, 23 s. Real export (counts only): tracks 2,576, episodes 1,103, audiobooks 0, listens sums equal the fact. Limit found: a column added to `fct_listens` stops the build at the unit tests, which compare every column, before the privacy test runs.
 
 ### Phase 5: Initial eval, config A (concept: measurable baseline)
-- `eval/questions.yaml` with 12 questions, **frozen before any run**; expected answers from reviewed SQL in `eval/expected/`.
-- `agent/` config A: raw schema only, role `agent`, row limit, local audit log.
-- `python eval/run.py --config A` writes `eval/reports/`.
+- `eval/questions.yaml` with 18 questions (at least 12 required, no maximum), **frozen before any run**; expected answers from reviewed SQL in `eval/expected/`, and a refusal reason for the questions the data cannot answer.
+- `agent/` config A: curated `marts` tables as the `agent` role, no documentation (the model gets names and types only), row limit, local audit log. Model through OpenRouter (ADR 0004), `anthropic/claude-sonnet-5.5`, the same model for A, B and C.
+- `python eval/run.py --config A` writes `eval/reports/`. The runner refuses to start unless the database holds only the synthetic sample.
 - ✍️ Write the questions and review the expected SQL.
-- Checkpoint: report reproducible with one command; analyse where A fails (timezone, podcasts, nulls).
+- Checkpoint (done 2026-12-20, synthetic sample): report reproducible with one command (`make eval CONFIG=A`, 106 s for 18 questions); 15 correct, 2 refused, 1 wrong, 0 error (17 of 18 pass); 26 queries, 1.44 per question, at most 3. The one failure is q12 (listens in private mode): the agent answers 0 because nothing tells it that private sessions were removed. The first run scored 3 of 10 only because of format mismatches between the answer and the expected SQL (integer division, month format, a tie, extra columns); the questions were corrected and hardened before the baseline above. Analysis in `eval/reports/config-A-analysis.md`. Because the baseline is nearly saturated, it will be **redone, in its own branch and spec, before the B and C evals** (for example without the precomputed columns that hold the owner's rules); A, B and C are compared on the same version of the marts and questions.
 
 ### Phase 6: Config B + larger eval (concept: value of documentation)
 - Config B injects field descriptions, rules and classifications from the ODCS contracts.
